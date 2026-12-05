@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, FileText, ScanLine, Video, Scissors, BookOpen, MessageSquare, Cat, Library, PenTool, Phone } from "lucide-react";
+import { ArrowRight, FileText, ScanLine, Video, Scissors, BookOpen, MessageSquare, Cat, Library, PenTool, Phone, Landmark, CarFront, Newspaper, Shirt, Radio } from "lucide-react";
 
 const illustrations = [
   { icon: FileText, steps: ["Document", "Analysis", "Summary"] },
@@ -12,6 +12,11 @@ const illustrations = [
   { icon: Library, steps: ["Question", "Retrieval", "Answer"] },
   { icon: PenTool, steps: ["Research", "Draft", "Review"] },
   { icon: Phone, steps: ["Call", "AI", "Conversation"] },
+  { icon: Landmark, steps: ["Timeline", "Exhibit", "Sources"] },
+  { icon: CarFront, steps: ["Drive", "Park", "Score"] },
+  { icon: Newspaper, steps: ["Draft", "Preview", "Publish"] },
+  { icon: Shirt, steps: ["Camera", "Pose", "Overlay"] },
+  { icon: Radio, steps: ["Joystick", "Handoff", "Dashboard"] },
 ];
 
 export default function ProjectArtwork({ project }: { project: { id: number; image: string; imageLabel?: string; title: string } }) {

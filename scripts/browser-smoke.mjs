@@ -94,9 +94,12 @@ try {
   await until(() => evaluate(`location.pathname === '/projects' && !!document.querySelector('article')`), "Enter did not navigate");
   passed++; console.log("PASS Enter navigates through lazy route");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
-  await until(() => evaluate(`document.querySelectorAll('article').length === 1`), "Project filter failed");
+  await until(() => evaluate(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'History of India|LegalMate'`), "Web Apps filter failed");
   passed++; console.log("PASS Project category filtering");
+  await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('3D & IoT')).click()`);
+  await check(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'PARKLAB 3D|Relay — ESP32 Virtual Ball Passing'`, "3D & IoT filter shows the two hardware projects");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('All Projects')).click(); document.querySelector('#project-search').focus()`);
+  await check(`document.querySelectorAll('article').length === 15 && Array.from(document.querySelectorAll('article a')).some(link => link.href === 'https://github.com/irkky/Virtual-trial-room')`, "Catalog includes the new GitHub projects");
   await call("Input.insertText", { text: "LegalMate" });
   await until(() => evaluate(`document.querySelectorAll('article').length === 1 && document.querySelector('article').textContent.includes('LegalMate')`), "Project search failed");
   passed++; console.log("PASS Project text search");
@@ -115,6 +118,11 @@ try {
     await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await until(() => evaluate(`!document.querySelector('[role="dialog"]')`), "Dialog exit did not finish");
     await check(`!document.querySelector('[role="dialog"]') && document.body.style.overflow === '' && document.activeElement.matches('article')`, `Escape restores scroll and focus at ${width}`);
+  }
+  for (const [slug, title] of [["india-through-time", "History of India"], ["parklab-3d", "PARKLAB 3D"], ["article-forge", "Article Forge"]]) {
+    await navigate(`/projects/${slug}`, title);
+    await until(() => evaluate(`document.querySelector('main h1')?.textContent === ${JSON.stringify(title)} && document.querySelector('main header img')?.naturalWidth > 0`), `Case study or screenshot missing: ${slug}`);
+    await check(`document.documentElement.scrollWidth === document.documentElement.clientWidth`, `Case study fits 320 px: ${slug}`);
   }
   await navigate("/profile", "My Journey");
   await check(`getComputedStyle(document.querySelector('.pc-card-wrapper')).touchAction.includes('pan-y')`, "Profile allows vertical touch scrolling");

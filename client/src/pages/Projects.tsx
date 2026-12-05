@@ -23,6 +23,65 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: 11,
+    slug: "india-through-time",
+    demoLabel: "Explore timeline",
+    title: "History of India",
+    description:
+      "An interactive history of India from prehistory through 2025, with a scroll-driven timeline, searchable events, and exhibits grounded in visual evidence and sources.",
+    image: "/project-media/india-through-time.webp",
+    technologies: ["Next.js", "React", "TypeScript", "GSAP"],
+    category: "Web",
+    demoUrl: "https://india-through-time-one.vercel.app/",
+    githubUrl: "https://github.com/irkky/india-through-time",
+  },
+  {
+    id: 12,
+    slug: "parklab-3d",
+    demoLabel: "Play on desktop",
+    title: "PARKLAB 3D",
+    description:
+      "A desktop parking simulator with a procedural 3D environment, three scored missions, and support for either keyboard driving or an optional ESP32 joystick over Web Serial.",
+    image: "/project-media/parklab-3d.webp",
+    technologies: ["Three.js", "TypeScript", "WebGL 2", "ESP32", "Web Serial"],
+    category: "3D & IoT",
+    demoUrl: "https://joystick-parking-simulator.vercel.app/",
+    githubUrl: "https://github.com/irkky/joystick-parking-simulator",
+  },
+  {
+    id: 13,
+    slug: "article-forge",
+    demoLabel: "Visit website",
+    title: "Article Forge",
+    description:
+      "An editorial workspace with optional Gemini-assisted drafting, live Markdown preview, and publishing controls that keep drafts out of the public article library.",
+    image: "/project-media/article-forge.webp",
+    technologies: ["React", "TypeScript", "Express", "Gemini", "PostgreSQL"],
+    category: "GenAI",
+    demoUrl: "https://ai-article-forge.vercel.app/",
+    githubUrl: "https://github.com/irkky/AI-Article-Forge",
+  },
+  {
+    id: 14,
+    title: "THREAD — Virtual Trial Room",
+    description:
+      "A browser-based webcam prototype that uses MediaPipe pose landmarks to align illustrated shirts with the wearer’s movement. Camera frames are processed on-device.",
+    image: "",
+    technologies: ["MediaPipe", "JavaScript", "Canvas", "Python", "FastAPI"],
+    category: "Computer Vision",
+    githubUrl: "https://github.com/irkky/Virtual-trial-room",
+  },
+  {
+    id: 15,
+    title: "Relay — ESP32 Virtual Ball Passing",
+    description:
+      "An eight-board ESP32 classroom game that passes a virtual ball over ESP-NOW, with acknowledged handoffs and an offline browser dashboard connected over USB serial.",
+    image: "",
+    technologies: ["ESP32", "ESP-NOW", "C++", "JavaScript", "Web Serial"],
+    category: "3D & IoT",
+    githubUrl: "https://github.com/irkky/Relay-ESP32-Virtual-Ball-Passing",
+  },
+  {
     id: 1,
     slug: "legalmate",
     demoLabel: "Live app",
@@ -147,6 +206,7 @@ const filters = [
   { id: "Web", label: "Web Apps" },
   { id: "GenAI", label: "GenAI" },
   { id: "Computer Vision", label: "Computer Vision" },
+  { id: "3D & IoT", label: "3D & IoT" },
   { id: "Web Scraping", label: "Web Scraping" },
 ];
 
@@ -244,7 +304,7 @@ export default function Projects() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}
               >
-                Applied AI, from document understanding to computer vision. Explore the work, then go deeper into the decisions behind it.
+                AI applications, interactive web experiences, and projects that connect browsers to hardware. Explore the work and the decisions behind it.
               </motion.p>
             </div>
           </AnimatedSection>
