@@ -19,12 +19,12 @@ export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const isActive = (href: string) => {
-    return location === href;
-  };
+  const activeHref = navItems.find(({ href }) =>
+    location === href || (href !== "/" && location.startsWith(href + "/"))
+  )?.href;
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-sm shadow-sm z-50 border-b">
+    <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-sm shadow-sm z-50 border-b">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex-shrink-0">
@@ -40,16 +40,7 @@ export default function Navigation() {
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-            <GooeyNav 
-              items={navItems} 
-              particleCount={25}
-              particleDistances={[90, 10]}
-              particleR={100}
-              initialActiveIndex={0}
-              animationTime={500}
-              timeVariance={250}
-              colors={[1, 2, 3, 1, 2, 3, 1, 4]}
-            />
+            <GooeyNav items={navItems} location={location} activeHref={activeHref} />
           </div>
           
           {/* Mobile menu button and theme toggle */}
@@ -76,14 +67,15 @@ export default function Navigation() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={activeHref === item.href ? "page" : undefined}
                   className={`block px-3 py-2 text-base font-medium transition-colors ${
-                    isActive(item.href) 
+                    activeHref === item.href
                       ? "text-primary" 
                       : "text-muted-foreground hover:text-primary"
                   }`}
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    if (isActive(item.href)) {
+                    if (location === item.href) {
                       scrollToPosition(0);
                     }
                   }}

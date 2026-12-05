@@ -25,12 +25,7 @@
   --destructive-foreground: #ffffff;
   --ring: #b6caff;
   --radius: 1rem;
-  --color-1: #f4f7fb;
-  --color-2: #d8e4ff;
-  --color-3: #b6caff;
-  --color-4: #c9c0ff;
   --nav-pill: #f4f7fb;
-  --nav-ink: #0b1020;
 }
 
 @layer base {
