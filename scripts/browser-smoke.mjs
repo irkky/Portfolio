@@ -89,10 +89,15 @@ try {
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
   await check(`location.pathname === '/' && document.querySelector('nav a[aria-current="page"]').getAttribute('href') === '/'`, "Space does not select a different route");
   await check(`getComputedStyle(document.activeElement).outlineStyle !== 'none'`, "Keyboard focus is visible");
+  await evaluate(`window.sawRouteFallback = false;
+    new MutationObserver(() => {
+      if (document.querySelector('main').textContent.includes('Loading page')) window.sawRouteFallback = true;
+    }).observe(document.querySelector('main'), { childList: true, subtree: true });`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await until(() => evaluate(`location.pathname === '/projects' && !!document.querySelector('article')`), "Enter did not navigate");
-  passed++; console.log("PASS Enter navigates through lazy route");
+  passed++; console.log("PASS Enter navigates to Projects");
+  await check(`!window.sawRouteFallback`, "First navigation shows no loading screen");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
   await until(() => evaluate(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'History of India|LegalMate'`), "Web Apps filter failed");
   passed++; console.log("PASS Project category filtering");
@@ -204,7 +209,7 @@ try {
   await call("Emulation.setEmulatedMedia", { features: [] });
   for (const [path, text] of [["/skills", "Skills & Expertise"], ["/activities", "Beyond"], ["/contact", "Get In Touch"]]) {
     await navigate(path, text);
-    passed++; console.log(`PASS Lazy page ${path}`);
+    passed++; console.log(`PASS Page ${path}`);
   }
   await evaluate(`document.querySelector('button[title="Copy Email"]').click()`);
   await until(() => evaluate(`!!document.querySelector('[aria-label="Dismiss notification"]')`), "Contact copy action did not show a toast");

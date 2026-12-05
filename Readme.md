@@ -45,7 +45,7 @@ The test starts its own temporary server and hidden Chrome session and closes th
 On Windows it uses Chrome's standard installation path; set `BROWSER_PATH` to your
 Chrome or Edge executable if needed. It uses a separate temporary browser profile.
 Checks include mobile popup bounds, keyboard navigation, graphics fallbacks and cleanup,
-reduced motion, lazy pages, and production startup with development imports blocked.
+reduced motion, page navigation, and production startup with development imports blocked.
 
 If Windows reports `spawn EPERM` during a build, check whether the terminal or sandbox
 blocks child processes; retry from an authorized terminal. For a port conflict, inspect
