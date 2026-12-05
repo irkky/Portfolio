@@ -19,9 +19,10 @@ export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const activeHref = navItems.find(({ href }) =>
+  const activeIndex = navItems.findIndex(({ href }) =>
     location === href || (href !== "/" && location.startsWith(href + "/"))
-  )?.href;
+  );
+  const activeHref = navItems[activeIndex]?.href;
 
   return (
     <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-sm shadow-sm z-50 border-b">
@@ -40,7 +41,22 @@ export default function Navigation() {
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
-            <GooeyNav items={navItems} location={location} activeHref={activeHref} />
+            <GooeyNav
+              items={navItems}
+              location={location}
+              activeIndex={activeIndex}
+              theme="dark"
+              color="#f4f4f5"
+              size="md"
+              particleCount={15}
+              spread={56}
+              animationTime={600}
+              timeVariance={300}
+              gooeyness={0.5}
+              wobble={0.5}
+              frame
+              hoverEffect
+            />
           </div>
           
           {/* Mobile menu button and theme toggle */}
