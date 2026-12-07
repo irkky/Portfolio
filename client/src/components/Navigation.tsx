@@ -26,9 +26,9 @@ export default function Navigation() {
 
   return (
     <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-sm shadow-sm z-50 border-b">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex-shrink-0">
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="flex-shrink-0 md:justify-self-start">
             <Link 
               href="/"
               aria-label="RKKY — home"
@@ -40,7 +40,7 @@ export default function Navigation() {
           </div>
           
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex md:justify-self-center">
             <GooeyNav
               items={navItems}
               location={location}
@@ -48,6 +48,7 @@ export default function Navigation() {
               theme="dark"
               color="#f4f4f5"
               size="md"
+              className="max-lg:![--gn-x:12px]"
               particleCount={15}
               spread={56}
               animationTime={600}

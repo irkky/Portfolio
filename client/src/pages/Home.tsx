@@ -1,11 +1,15 @@
+import type { PointerEvent, ReactNode } from "react";
+import { resumeDownloadUrl } from "@/lib/resume";
 import { scrollToPosition } from "@/lib/utils";
 import { Link } from "wouter";
-import { Code, Mail, ChevronDown } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Code, Mail, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
+import BlurText from "@/components/BlurText";
 import PageTransition from "@/components/PageTransition";
 import SplashCursor from "@/components/SplashCursor";
+import "./Home.css";
 
 const stats = [
   { value: "15+", label: "Projects Completed" },
@@ -13,29 +17,45 @@ const stats = [
   { value: "15+", label: "Technologies" },
 ];
 
+function HeroCta({ children }: { children: ReactNode }) {
+  function move(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    const area = event.currentTarget;
+    const bounds = area.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 10;
+    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 8;
+    area.style.setProperty("--cta-shift-x", `${Math.max(-5, Math.min(5, x))}px`);
+    area.style.setProperty("--cta-shift-y", `${Math.max(-4, Math.min(4, y))}px`);
+  }
+
+  function reset(event: PointerEvent<HTMLDivElement>) {
+    event.currentTarget.style.removeProperty("--cta-shift-x");
+    event.currentTarget.style.removeProperty("--cta-shift-y");
+  }
+
+  return (
+    <div className="hero-cta-area" onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
+      {children}
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <PageTransition>
       <SplashCursor />
       <div>
         {/* Hero Section */}
-        <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted">
+        <section className="relative min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted py-16">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-accent/10 dark:from-primary/5 dark:to-accent/5"></div>
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <motion.div 
-              className="max-w-3xl mx-auto"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-            >
-              <motion.h1 
+            <div className="max-w-3xl mx-auto">
+              <BlurText
+                as="h1"
                 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-foreground mb-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-              >
-                Hi, I'm <span className="text-primary">Rishabh Kumar Kannaujiya</span>
-              </motion.h1>
+                text="Hi, I'm"
+                accent={{ text: "Rishabh Kumar Kannaujiya", className: "text-primary" }}
+              />
               <motion.h2 
                 className="text-xl sm:text-2xl lg:text-3xl text-muted-foreground mb-8 font-light"
                 initial={{ opacity: 0, y: 20 }}
@@ -55,25 +75,39 @@ export default function Home() {
               </motion.p>
               
               <motion.div 
-                className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+                className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center items-center"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.8 }}
               >
-                  <Button asChild className="bg-[#315fc5] hover:bg-[#3b6bd4] text-white px-8 py-4 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl">
-                <Link href="/projects">
-                    <Code className="mr-2" size={20} />
-                    Explore Projects
-                </Link>
+                <HeroCta>
+                  <Button asChild className="hero-cta px-8 rounded-lg font-semibold shadow-lg">
+                    <Link href="/projects">
+                      <Code size={20} aria-hidden="true" />
+                      Explore Projects
+                      <ArrowRight className="hero-cta-arrow" aria-hidden="true" />
+                    </Link>
                   </Button>
-                  <Button asChild variant="outline" className="border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground px-8 py-4 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
-                <Link href="/contact">
-                    <Mail className="mr-2" size={20} />
-                    Get in Touch
-                </Link>
+                </HeroCta>
+                <HeroCta>
+                  <Button asChild variant="outline" className="hero-cta border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground px-8 rounded-lg font-semibold">
+                    <Link href="/contact">
+                      <Mail size={20} aria-hidden="true" />
+                      Get in Touch
+                      <ArrowRight className="hero-cta-arrow" aria-hidden="true" />
+                    </Link>
                   </Button>
+                </HeroCta>
+                <HeroCta>
+                  <Button asChild variant="outline" className="hero-cta border-border text-foreground hover:border-primary hover:bg-muted hover:text-foreground px-8 rounded-lg font-semibold">
+                    <a href={resumeDownloadUrl}>
+                      Download CV
+                      <ArrowDownToLine className="hero-cta-arrow hero-cta-arrow-down" aria-hidden="true" />
+                    </a>
+                  </Button>
+                </HeroCta>
               </motion.div>
-            </motion.div>
+            </div>
           </div>
           
           {/* Scroll indicator */}

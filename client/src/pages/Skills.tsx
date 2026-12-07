@@ -1,3 +1,4 @@
+import BlurText from "@/components/BlurText";
 import { 
   Code, Server, Users, Lightbulb, MessageCircle, Rocket, Brain, Star 
 } from "lucide-react";
@@ -128,17 +129,19 @@ export default function Skills() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
-        <AnimatedSection variant="fadeUp" className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4">Skills & Expertise</h2>
-          <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Teaching machines to see, read, and think - so I can focus on the important stuff (like fixing bugs).
-          </p>
-        </AnimatedSection>
+        <div className="text-center mb-16">
+          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4" text="Skills & Expertise" />
+          <AnimatedSection variant="fadeUp">
+            <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              Teaching machines to see, read, and think - so I can focus on the important stuff (like fixing bugs).
+            </p>
+          </AnimatedSection>
+        </div>
         
         {/* Technical Skills */}
+        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Technical Skills" />
         <AnimatedSection variant="fadeUp" delay={0.2} className="mb-16">
-          <h3 className="text-2xl font-semibold text-secondary-custom mb-8 text-center">Technical Skills</h3>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             
             {/* AI/ML & Data Science */}
@@ -183,8 +186,8 @@ export default function Skills() {
         </AnimatedSection>
         
         {/* Tools & Technologies */}
+        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Tools & Technologies" />
         <AnimatedSection variant="fadeUp" delay={0.8} className="mb-16">
-          <h3 className="text-2xl font-semibold text-secondary-custom mb-8 text-center">Tools & Technologies</h3>
           <AnimatedStagger className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6" staggerDelay={0.1}>
             {tools.map((tool) => {
               const Icon = tool.icon;
@@ -203,8 +206,8 @@ export default function Skills() {
         </AnimatedSection>
         
         {/* Soft Skills */}
+        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Soft Skills" />
         <AnimatedSection variant="fadeUp" delay={0.5}>
-          <h3 className="text-2xl font-semibold text-secondary-custom mb-8 text-center">Soft Skills</h3>
           <AnimatedStagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-6" staggerDelay={0.15}>
             {softSkills.map((skill) => {
               const Icon = skill.icon;

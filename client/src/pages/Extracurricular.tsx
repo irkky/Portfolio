@@ -1,3 +1,4 @@
+import BlurText from "@/components/BlurText";
 import { Heart, Mountain, Mic, Camera, Github, Book, Trophy, Award, Star, Medal, ExternalLink } from "lucide-react";
 import AnimatedSection, { AnimatedStagger, StaggerItem } from "../components/AnimatedSection";
 import { motion } from "framer-motion";
@@ -128,13 +129,15 @@ export default function Extracurricular() {
   return (
     <div className="py-16 bg-muted/50 dark:bg-background transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AnimatedSection variant="fadeUp" className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4">Beyond Code</h2>
-          <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Well sometimes I switch from Syntax to Society, As you know: Code builds the product, but community builds the character.
-          </p>
-        </AnimatedSection>
+        <div className="text-center mb-16">
+          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4" text="Beyond Code" />
+          <AnimatedSection variant="fadeUp">
+            <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              Well sometimes I switch from Syntax to Society, As you know: Code builds the product, but community builds the character.
+            </p>
+          </AnimatedSection>
+        </div>
         
         <AnimatedStagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16" staggerDelay={0.1}>
           {activities.map((activity, index) => {
@@ -184,8 +187,8 @@ export default function Extracurricular() {
         </AnimatedStagger>
         
         {/* Achievements Section */}
+        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Recent Achievements" />
         <AnimatedSection variant="fadeUp" delay={0.2}>
-          <h3 className="text-2xl font-semibold text-secondary-custom mb-8 text-center">Recent Achievements</h3>
           <AnimatedStagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-6" staggerDelay={0.1}>
             {achievements.map((achievement, index) => {
               const Icon = achievement.icon;

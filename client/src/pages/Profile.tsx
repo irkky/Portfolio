@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { GraduationCap, Briefcase, MapPin, Languages, FileText, ChevronDown, ChevronUp, Mail, Github, Linkedin, ExternalLink } from "lucide-react";
 import AnimatedSection, { AnimatedStagger, StaggerItem } from "@/components/AnimatedSection";
+import BlurText from "@/components/BlurText";
 import ProfileCard from "@/components/ProfileCard";
 import PageTransition from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { resumeViewUrl } from "@/lib/resume";
 
 const personalInfo = [
   {
@@ -48,7 +50,6 @@ export default function Profile() {
   const [openExp, setOpenExp] = useState<number | null>(null);
   const { toast } = useToast();
 
-  const resumeUrl = "https://drive.google.com/file/d/1xth3bmfxohKB_DeguAMM-UduXBpsuaxh/view?usp=sharing"; // replace with your public resume path
 
   const handleCopy = async (text: string, label?: string) => {
     try {
@@ -61,7 +62,7 @@ export default function Profile() {
 
   const handleResume = () => {
     // open resume and notify user
-    window.open(resumeUrl, "_blank");
+    window.open(resumeViewUrl, "_blank");
     toast({ title: "Resume", description: "Opened resume in a new tab." });
   };
 
@@ -69,14 +70,8 @@ export default function Profile() {
     <PageTransition>
       <div className="reveal-boundary py-16 bg-background transition-colors duration-300">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimatedSection variant="fadeUp" className="text-center mb-12">
-            <motion.h2
-              className="text-3xl md:text-4xl font-bold text-foreground mb-4"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              About Me
-            </motion.h2>
+          <div className="text-center mb-12">
+            <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-4" text="About Me" />
             <motion.div
               className="w-24 h-1 bg-gradient-to-r from-primary to-accent mx-auto mb-6 rounded-full shadow-sm"
               initial={{ scaleX: 0 }}
@@ -86,7 +81,7 @@ export default function Profile() {
             <motion.p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
               The closer I get to technology, the stronger I feel nature calling. Yet, my love for community and learning keeps me grounded in code.
             </motion.p>
-          </AnimatedSection>
+          </div>
 
           <div className="grid lg:grid-cols-2 gap-12 items-start mb-12">
             <AnimatedSection variant="slideLeft" delay={0.15} className="flex justify-center lg:justify-start">
@@ -170,8 +165,8 @@ export default function Profile() {
           </div>
 
           {/* Experience Timeline */}
+          <BlurText as="h3" className="text-2xl font-semibold text-foreground mb-8 text-center" text="Professional Experience" />
           <AnimatedSection variant="fadeUp" delay={0.12}>
-            <h3 className="text-2xl font-semibold text-foreground mb-8 text-center">Professional Experience</h3>
             <div className="space-y-6 min-w-0">
               {experience.map((exp, index) => (
                 <motion.div

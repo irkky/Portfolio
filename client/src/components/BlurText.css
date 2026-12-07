@@ -1,0 +1,34 @@
+.blur-text-word {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-blur-text="pending"] .blur-text-word {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 8px;
+  }
+
+  [data-blur-text="revealing"] .blur-text-word {
+    animation: blur-text-reveal 440ms cubic-bezier(.22, .61, .36, 1) both;
+    animation-delay: calc(var(--blur-text-order) * 65ms);
+  }
+
+  @keyframes blur-text-reveal {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      translate: 0 8px;
+    }
+    55% {
+      opacity: .76;
+      filter: blur(2px);
+      translate: 0 2px;
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      translate: 0 0;
+    }
+  }
+}

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link } from "wouter";
 import ProjectArtwork from "@/components/ProjectArtwork";
 import { createPortal } from "react-dom";
 import { ExternalLink, Github, X, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
+import BlurText from "@/components/BlurText";
 import PageTransition from "@/components/PageTransition";
+import "./Projects.css";
 
 export interface Project {
   id: number;
@@ -210,6 +212,29 @@ const filters = [
   { id: "Web Scraping", label: "Web Scraping" },
 ];
 
+const projectCardMotion = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+
+function updateCardLighting(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== "mouse" || !window.matchMedia(projectCardMotion).matches) return;
+
+  const stage = event.currentTarget;
+  const bounds = stage.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+  const pitch = 1 - 2 * y;
+  const yaw = 2 * x - 1;
+  const magnitude = Math.min(1, Math.hypot(pitch, yaw));
+
+  stage.style.setProperty("--project-spotlight-x", `${x * 100}%`);
+  stage.style.setProperty("--project-spotlight-y", `${y * 100}%`);
+  stage.style.setProperty("--project-tilt", `${pitch} ${yaw} 0 ${magnitude * 5}deg`);
+  stage.dataset.pointerLit = "";
+}
+
+function resetCardLighting(event: PointerEvent<HTMLDivElement>) {
+  delete event.currentTarget.dataset.pointerLit;
+}
+
 export default function Projects() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -282,32 +307,23 @@ export default function Projects() {
     <PageTransition>
       <div className="py-12 sm:py-20 bg-background">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimatedSection>
-            <div className="text-center mb-10">
-              <motion.h2
-                className="text-3xl md:text-4xl font-bold text-foreground mb-3"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-              >
-                Featured Projects
-              </motion.h2>
-              <motion.div
-                className="w-28 h-1 bg-gradient-to-r from-primary to-emerald-400 mx-auto mb-6 rounded"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-              />
-              <motion.p
-                className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-              >
-                AI applications, interactive web experiences, and projects that connect browsers to hardware. Explore the work and the decisions behind it.
-              </motion.p>
-            </div>
-          </AnimatedSection>
+          <div className="text-center mb-10">
+            <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-3" text="Featured Projects" />
+            <motion.div
+              className="w-28 h-1 bg-gradient-to-r from-primary to-emerald-400 mx-auto mb-6 rounded"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            />
+            <motion.p
+              className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+            >
+              AI applications, interactive web experiences, and projects that connect browsers to hardware. Explore the work and the decisions behind it.
+            </motion.p>
+          </div>
 
           {/* Controls: search + filters */}
           <AnimatedSection delay={0.15}>
@@ -367,74 +383,79 @@ export default function Projects() {
             transition={{ duration: 0.6, delay: 0.25 }}
           >
             {filteredProjects.map((project, index) => (
-              <motion.article
+              <div
                 key={project.id}
-                className="bg-card rounded-xl transition-all duration-200 overflow-hidden border border-border hover:border-primary cursor-pointer relative flex flex-col"
-                tabIndex={0}
-                role="button"
-                aria-haspopup="dialog"
-                aria-label={`View details for ${project.title}`}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: index * 0.04 } }}
-                whileHover="hover"
-                variants={{ hover: { scale: 1.02 } }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setSelectedProject(project)}
-                onKeyDown={(event) => handleProjectKeyDown(event, project)}
+                className="project-card-stage flex min-w-0"
+                onPointerMove={updateCardLighting}
+                onPointerLeave={resetCardLighting}
+                onPointerCancel={resetCardLighting}
               >
-                <ProjectArtwork project={project} />
+                <motion.article
+                  className="project-card bg-card rounded-xl overflow-hidden border border-border cursor-pointer relative flex w-full flex-col"
+                  tabIndex={0}
+                  role="button"
+                  aria-haspopup="dialog"
+                  aria-label={`View details for ${project.title}`}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: index * 0.04 } }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setSelectedProject(project)}
+                  onKeyDown={(event) => handleProjectKeyDown(event, project)}
+                >
+                  <ProjectArtwork project={project} />
 
-                <div className="p-5 sm:p-6 flex flex-col flex-1">
-                  {project.slug && <span className="case-label mb-3">Featured case study</span>}
-                  <h3 className="text-lg font-semibold text-foreground mb-2">{project.title}</h3>
-                  <p className="text-sm text-muted-foreground mb-3">{project.description}</p>
+                  <div className="p-5 sm:p-6 flex flex-col flex-1">
+                    {project.slug && <span className="case-label mb-3">Featured case study</span>}
+                    <h3 className="text-lg font-semibold text-foreground mb-2">{project.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-3">{project.description}</p>
 
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {(project.technologies || []).slice(0, 3).map((tech: string) => (
-                      <motion.span
-                        key={tech}
-                        className="px-2 py-1 rounded-full text-sm font-medium project-chip"
-                        whileHover={{ scale: 1.08 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {tech}
-                      </motion.span>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 mt-auto pt-4 border-t border-border">
-                    <span className="text-xs text-muted-foreground">{project.category}</span>
-                    <div className="flex items-center gap-3">
-                      {project.demoUrl && (
-                        <a
-                          href={project.demoUrl}
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {(project.technologies || []).slice(0, 3).map((tech: string) => (
+                        <motion.span
+                          key={tech}
+                          className="px-2 py-1 rounded-full text-sm font-medium project-chip"
+                          whileHover={{ scale: 1.08 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
                           onClick={(e) => e.stopPropagation()}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary font-medium flex items-center gap-2"
                         >
-                          <ExternalLink size={14} />
-                          {project.demoLabel}
-                        </a>
-                      )}
-                      {project.githubUrl && (
-                        <a
-                          href={project.githubUrl}
-                          onClick={(e) => e.stopPropagation()}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-muted-foreground hover:text-foreground flex items-center gap-2"
-                        >
-                          <Github size={14} />
-                          Source
-                        </a>
-                      )}
+                          {tech}
+                        </motion.span>
+                      ))}
                     </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 mt-auto pt-4 border-t border-border">
+                      <span className="text-xs text-muted-foreground">{project.category}</span>
+                      <div className="flex items-center gap-3">
+                        {project.demoUrl && (
+                          <a
+                            href={project.demoUrl}
+                            onClick={(e) => e.stopPropagation()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary font-medium flex items-center gap-2"
+                          >
+                            <ExternalLink size={14} />
+                            {project.demoLabel}
+                          </a>
+                        )}
+                        {project.githubUrl && (
+                          <a
+                            href={project.githubUrl}
+                            onClick={(e) => e.stopPropagation()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-muted-foreground hover:text-foreground flex items-center gap-2"
+                          >
+                            <Github size={14} />
+                            Source
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    {project.slug && <Link href={`/projects/${project.slug}`} onClick={e => e.stopPropagation()} className="project-button project-button-primary mt-5">Read case study <ArrowUpRight size={16} aria-hidden="true" /></Link>}
                   </div>
-                  {project.slug && <Link href={`/projects/${project.slug}`} onClick={e => e.stopPropagation()} className="project-button project-button-primary mt-5">Read case study <ArrowUpRight size={16} aria-hidden="true" /></Link>}
-                </div>
-              </motion.article>
+                </motion.article>
+              </div>
             ))}
           </motion.div>
 
