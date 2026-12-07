@@ -148,77 +148,54 @@ try {
   await check(`getComputedStyle(document.querySelector('main h1')).color === getComputedStyle(document.querySelector('main')).color`, "404 heading uses readable theme color");
   const fallback = await call("Page.addScriptToEvaluateOnNewDocument", { source: `HTMLCanvasElement.prototype.getContext = () => null;` });
   await navigate("/", "Hi, I'm");
-  await check(`!!document.querySelector('#home a[href="#projects"]')`, "Home survives unavailable WebGL");
+  await check(`!!document.querySelector('#home a[href="#projects"]')`, "Home survives unavailable graphics contexts");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: fallback.identifier });
   const graphicsProbe = await call("Page.addScriptToEvaluateOnNewDocument", { source: `
-    window.graphics = { allocations: 0, live: new Set(), pending: new Map(), duplicateFrames: false };
-    const originalContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(...args) {
-      const gl = originalContext.apply(this, args);
-      if (!gl || gl.__tracked) return gl;
-      gl.__tracked = true;
-      const draw = gl.drawElements.bind(gl);
-      gl.drawElements = (...values) => { graphics.renderCallback = graphics.currentCallback; return draw(...values); };
-      for (const kind of ['Texture', 'Framebuffer', 'Buffer', 'Shader', 'Program']) {
-        const create = gl['create' + kind].bind(gl);
-        const remove = gl['delete' + kind].bind(gl);
-        gl['create' + kind] = (...values) => {
-          const resource = create(...values);
-          if (resource) { graphics.allocations++; graphics.live.add(resource); }
-          return resource;
-        };
-        gl['delete' + kind] = resource => { graphics.live.delete(resource); return remove(resource); };
+    window.ascii = { frames: 0, detail: 0, glyphs: new Set() };
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(x, y, width, height) {
+      if (this.canvas.hasAttribute('data-neural-ascii')) {
+        if (width > 100 && height > 100) ascii.frames++;
+        else ascii.detail++;
       }
-      return gl;
+      return clear.call(this, x, y, width, height);
     };
-    const originalFrame = requestAnimationFrame;
-    const originalCancel = cancelAnimationFrame;
-    window.requestAnimationFrame = callback => {
-      if ([...graphics.pending.values()].includes(callback)) graphics.duplicateFrames = true;
-      const id = originalFrame(time => {
-        graphics.pending.delete(id);
-        graphics.currentCallback = callback;
-        try { callback(time); } finally { graphics.currentCallback = null; }
-      });
-      graphics.pending.set(id, callback);
-      return id;
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+      ascii.glyphs.add(text);
+      return fillText.call(this, text, ...args);
     };
-    window.cancelAnimationFrame = id => { graphics.pending.delete(id); originalCancel(id); };
   ` });
   await navigate("/", "Hi, I'm");
-  await check(`graphics.allocations > 0 && graphics.live.size > 0`, "WebGL effect initializes with supported graphics");
-  await evaluate(`document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 50, clientY: 50 }));`);
-  await delay(200);
-  await evaluate(`(() => { const event = new Event('touchstart', { bubbles: true }); Object.defineProperty(event, 'targetTouches', { value: [{ identifier: 0, clientX: 50, clientY: 50 }, { identifier: 1, clientX: 80, clientY: 80 }] }); document.body.dispatchEvent(event); })()`);
-  await delay(300);
-  await check(`!graphics.duplicateFrames`, "Mouse plus multi-touch starts only one animation loop");
-  await evaluate(`window.liveBeforeResize = graphics.live.size`);
+  await until(() => evaluate(`ascii.frames > 2`), "The ASCII renderer did not start");
+  await check(`ascii.glyphs.size === 10 && [...ascii.glyphs].every(glyph => '.:+=xX01#@'.includes(glyph)) && getComputedStyle(document.querySelector('[data-neural-ascii]')).pointerEvents === 'none'`, "The hero renders the specified ASCII glyphs without capturing input");
+  await until(() => evaluate(`ascii.detail > 0`), "Neural activity did not appear after the intro");
+  await evaluate(`document.querySelector('canvas[data-neural-ascii]').parentElement.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX: 170, clientY: 240 }));`);
+  await evaluate(`window.beforeResize = ascii.frames`);
   await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
-  await delay(400);
-  await check(`graphics.live.size === window.liveBeforeResize`, "Resizing replaces old graphics resources without leaking");
+  await until(() => evaluate(`document.querySelector('[data-neural-ascii]').width === document.documentElement.clientWidth && ascii.frames > beforeResize`), "The ASCII canvas did not resize and continue painting");
   await evaluate(`document.querySelector('#home a[href="#projects"]').click()`);
-  await until(() => evaluate(`location.hash === '#projects' && ${sectionPosition("projects")} && graphics.live.size === 0`), "Scrolling away from the hero did not release graphics");
-  await check(`graphics.live.size === 0`, "Leaving Home releases all WebGL resources");
-  await check(`!!graphics.renderCallback && ![...graphics.pending.values()].includes(graphics.renderCallback)`, "Leaving Home cancels the graphics animation frame");
-  await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: graphicsProbe.identifier });
-  const unsupported = await call("Page.addScriptToEvaluateOnNewDocument", { source: `
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(...args) {
-      const gl = original.apply(this, args);
-      if (gl) gl.checkFramebufferStatus = () => gl.FRAMEBUFFER_UNSUPPORTED;
-      return gl;
-    };
-  ` });
-  await navigate("/", "Hi, I'm");
-  await check(`!!document.querySelector('#home a[href="#projects"]')`, "Home survives unsupported texture formats");
-  await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: unsupported.identifier });
+  await until(() => evaluate(`location.hash === '#projects' && ${sectionPosition("projects")}`), "Navigation from the ASCII hero failed");
+  await delay(150);
+  await evaluate(`window.framesOffscreen = ascii.frames`);
+  await delay(240);
+  await check(`ascii.frames === framesOffscreen`, "The ASCII renderer pauses when the hero is offscreen");
+  await evaluate(`document.getElementById('home').scrollIntoView({ behavior: 'instant' })`);
+  await until(() => evaluate(`ascii.frames > framesOffscreen`), "The ASCII renderer did not resume when visible");
+  await evaluate(`Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); window.framesHidden = ascii.frames;`);
+  await delay(240);
+  await check(`ascii.frames === framesHidden`, "The ASCII renderer pauses in hidden tabs");
+  await evaluate(`delete document.hidden; document.dispatchEvent(new Event('visibilitychange'));`);
+  await until(() => evaluate(`ascii.frames > framesHidden`), "The ASCII renderer did not resume when the tab became visible");
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  const reduced = await call("Page.addScriptToEvaluateOnNewDocument", { source: `window.contextCalls = 0; const original = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(...args) { window.contextCalls++; return original.apply(this,args); };` });
-  await navigate("/", "Hi, I'm");
-  await check(`window.contextCalls === 0 && getComputedStyle(document.documentElement).scrollBehavior === 'auto'`, "Reduced motion skips WebGL and smooth scrolling");
+  await navigate("/?motion=reduced", "Hi, I'm", "/");
+  await until(() => evaluate(`ascii.frames > 0`), "Reduced motion did not draw a static ASCII brain");
+  await evaluate(`window.staticFrames = ascii.frames`);
+  await delay(240);
+  await check(`ascii.frames === staticFrames && ascii.detail === 0 && getComputedStyle(document.documentElement).scrollBehavior === 'auto'`, "Reduced motion shows a static brain and skips smooth scrolling");
+  await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: graphicsProbe.identifier });
   await evaluate(`window.lastScroll = null; window.scrollTo = options => { window.lastScroll = options; }; document.querySelector('[aria-label="Scroll to featured statistics"]').click()`);
   await check(`window.lastScroll.behavior === 'auto'`, "Scroll button respects reduced motion");
-  await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: reduced.identifier });
   await call("Emulation.setEmulatedMedia", { features: [] });
   for (const [id, text] of [["skills", "Skills & Expertise"], ["activities", "Beyond"], ["contact", "Get In Touch"]]) {
     await navigate(`/#${id}`, text);

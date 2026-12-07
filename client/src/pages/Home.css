@@ -1,3 +1,24 @@
+.hero-ascii-veil {
+  background: radial-gradient(
+    ellipse min(37rem, 49vw) min(17rem, 37vh) at 50% 50%,
+    color-mix(in srgb, var(--background) 95%, transparent) 8%,
+    color-mix(in srgb, var(--background) 82%, transparent) 45%,
+    color-mix(in srgb, var(--background) 38%, transparent) 78%,
+    transparent 100%
+  );
+}
+
+@media (max-width: 639px) {
+  .hero-ascii-veil {
+    background: radial-gradient(
+      ellipse 66vw 17rem at 50% 43%,
+      color-mix(in srgb, var(--background) 91%, transparent) 8%,
+      color-mix(in srgb, var(--background) 68%, transparent) 49%,
+      transparent 100%
+    );
+  }
+}
+
 .hero-cta {
   transition:
     background-color 220ms ease,

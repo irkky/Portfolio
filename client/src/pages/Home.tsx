@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
-import SplashCursor from "@/components/SplashCursor";
+import NeuralASCIIBackground from "@/components/NeuralASCIIBackground";
 import "./Home.css";
 
 const stats = [
@@ -50,9 +50,9 @@ export default function Home() {
   return (
     <div>
       {/* Hero Section */}
-      <section ref={heroRef} className="relative isolate min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted py-16">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-accent/10 dark:from-primary/5 dark:to-accent/5"></div>
-        {heroVisible && <SplashCursor />}
+      <section ref={heroRef} className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
+        <NeuralASCIIBackground />
+        <div aria-hidden="true" className="hero-ascii-veil pointer-events-none absolute inset-0" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-3xl mx-auto">
             <BlurText

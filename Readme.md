@@ -52,7 +52,7 @@ If Windows reports `spawn EPERM` during a build, check whether the terminal or s
 blocks child processes; retry from an authorized terminal. For a port conflict, inspect
 the existing listener before selecting a different `PORT`.
 
-The animated cursor requires compatible WebGL support and is skipped when unavailable.
+The homepage brain is rendered with Canvas 2D and uses a static frame when reduced motion is enabled.
 Reduced-motion preferences disable decorative motion. Sensor tilt is optional;
 permission denial leaves the profile card usable. Browser layout and physical sensor
 behavior need separate verification from TypeScript/build checks.
