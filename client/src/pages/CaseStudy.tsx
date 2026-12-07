@@ -6,7 +6,7 @@ import { SectionLink } from "@/components/SectionLink";
 import { sectionHref } from "@/lib/portfolioSections";
 import BlurText from "@/components/BlurText";
 import ProjectArtwork from "@/components/ProjectArtwork";
-import { projects } from "./Projects";
+import { projects } from "@/data/projects";
 
 // Project descriptions are grounded in the linked public repositories.
 // Tradeoffs and takeaways explain the documented design; they are not personal quotes.

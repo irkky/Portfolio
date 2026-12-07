@@ -1,59 +1,13 @@
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { ArrowUpRight, Lightbulb, MessageCircle, Rocket, Star, Users } from "lucide-react";
+import { Link } from "wouter";
+import AnimatedSection, { AnimatedStagger, StaggerItem } from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
+import LogoLoop from "@/components/LogoLoop";
+import { projects } from "@/data/projects";
+import { technologies, technologyCategories, type Technology, type TechnologyCategory } from "@/data/skills";
 import { clearCardLight, trackCardLight } from "@/lib/cardLighting";
 import "./Skills.css";
-import { 
-  Code, Server, Users, Lightbulb, MessageCircle, Rocket, Brain, Star 
-} from "lucide-react";
-import { 
-  SiGit, SiMongodb, SiReact, SiPython, SiTensorflow, SiFlask, 
-  SiStreamlit, SiGooglecloud, SiLangchain, SiOpenai, SiHuggingface, 
-  SiJupyter, SiMysql, SiJavascript, SiCanva, SiGithub, SiPostman 
-} from "react-icons/si";
-import AnimatedSection, { AnimatedStagger, StaggerItem } from "../components/AnimatedSection";
-import { motion } from "framer-motion";
-
-const aiMlSkills = [
-  { name: "Machine Learning", level: 4 },
-  { name: "Generative AI", level: 4 },
-  { name: "Deep Learning", level: 4 },
-  { name: "Computer Vision", level: 3 },
-  { name: "Prompt Engineering", level: 5 },
-];
-
-const programmingSkills = [
-  { name: "Python", level: 5 },
-  { name: "SQL", level: 4 },
-  { name: "C", level: 4 },
-  { name: "TypeScript", level: 2 },
-];
-
-const frameworksLibraries = [
-  { name: "LangChain", level: 4 },
-  { name: "TensorFlow", level: 4 },
-  { name: "Streamlit", level: 4 },
-  { name: "Flask", level: 3 },
-  { name: "Rest API", level: 3 },
-];
-
-const tools = [
-  { icon: SiPython, name: "Python" },
-  { icon: SiTensorflow, name: "TensorFlow" },
-  { icon: SiLangchain, name: "LangChain" },
-  { icon: SiFlask, name: "Flask" },
-  { icon: SiStreamlit, name: "Streamlit" },
-  { icon: SiGooglecloud, name: "Google Cloud" },
-  { icon: SiHuggingface, name: "Hugging Face" },
-  { icon: SiGit, name: "Git" },
-  { icon: SiOpenai, name: "OpenAI" },
-  { icon: SiJupyter, name: "Jupyter" },
-  { icon: SiMongodb, name: "MongoDB" },
-  { icon: SiMysql, name: "MySQL" },
-  { icon: SiReact, name: "React" },
-  { icon: SiGithub, name: "Github" },
-  { icon: SiJavascript, name: "JavaScript" },
-  { icon: SiCanva, name: "Canva" },
-  { icon: SiPostman, name: "Postman" },
-];
 
 const softSkills = [
   {
@@ -86,42 +40,157 @@ const softSkills = [
   },
 ];
 
-interface SkillBarProps {
-  name: string;
-  level: number;
-  color?: string;
-  delay?: number;
+
+function TechnologyMark({ technology }: { technology: Technology }) {
+  const Icon = technology.icon;
+  const brand = technology.brand === true ? "var(--foreground)" : technology.brand;
+  return (
+    <span className="technology-mark" style={{ "--technology-brand": brand } as CSSProperties}>
+      <Icon className="technology-mark-icon" aria-hidden="true" />
+    </span>
+  );
 }
 
-function SkillBar({ name, level, color = "text-primary-custom", delay = 0 }: SkillBarProps) {
+const logoItems = technologies.filter(technology => technology.brand).map(technology => ({
+  name: technology.name,
+  mark: <TechnologyMark technology={technology} />,
+}));
+
+const categories = ["All", ...technologyCategories] as const;
+type Category = "All" | TechnologyCategory;
+
+function TechnologyExplorer() {
+  const [category, setCategory] = useState<Category>("All");
+  const [selection, setSelection] = useState(technologies[0]);
+  const choicesRef = useRef<HTMLDivElement>(null);
+
+  const visible = technologies.filter(technology => category === "All" || technology.category === category);
+  const selected = visible.includes(selection) ? selection : visible[0];
+  const matchingTags = new Set((selected.projectTags ?? [selected.name]).map(name => name.toLowerCase()));
+  const associatedProjects = projects.filter(project =>
+    selected.projectIds?.includes(project.id) ||
+    project.technologies.some(tag => matchingTags.has(tag.toLowerCase())),
+  );
+
+  function moveSelection(event: KeyboardEvent<HTMLDivElement>) {
+    const current = visible.indexOf(selected);
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = (current + 1) % visible.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = (current + visible.length - 1) % visible.length;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = visible.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    setSelection(visible[next]);
+    event.currentTarget.querySelectorAll("button")[next]?.focus();
+  }
+
   return (
-    <motion.div
-      className="skill-item"
-      initial={{ opacity: 0, x: -20 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.6, delay }}
-      viewport={{ once: true }}
-    >
-      <div className="flex justify-between items-center">
-        <span className="font-medium text-foreground">{name}</span>
-        <div className="flex space-x-1" aria-label={`${level} out of 5 stars`} title={`${level} out of 5`}>
-          {[...Array(5)].map((_, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, scale: 0 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: delay + 0.1 + i * 0.1 }}
-              viewport={{ once: true }}
-            >
-              <Star
-                className={`${i < level ? `${color} fill-current` : "text-muted-foreground"} transition-colors duration-300`}
-                size={16}
-              />
-            </motion.div>
+    <section aria-labelledby="technology-explorer-title" className="technology-explorer mb-16">
+      <BlurText as="h3" id="technology-explorer-title" className="text-2xl font-semibold text-foreground" text="Technology Explorer" />
+      <div className="technology-filters" role="group" aria-label="Technology categories">
+        {categories.map(filter => (
+          <button
+            key={filter}
+            type="button"
+            className="technology-filter"
+            aria-pressed={category === filter}
+            onClick={() => {
+              setCategory(filter);
+              if (filter !== "All" && selected.category !== filter) {
+                setSelection(technologies.find(technology => technology.category === filter) ?? selected);
+                choicesRef.current?.scrollTo({ left: 0, behavior: "instant" });
+              }
+            }}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
+
+      <div className="technology-layout">
+        <div ref={choicesRef} className="technology-choices" role="group" aria-label="Choose a technology" onKeyDown={moveSelection}>
+          {visible.map(technology => (
+            <div key={technology.name} className="technology-choice" onPointerMove={trackCardLight} onPointerLeave={clearCardLight} onPointerCancel={clearCardLight}>
+              <button
+                type="button"
+                className="technology-card"
+                aria-controls="technology-detail"
+                aria-pressed={technology.name === selected.name}
+                tabIndex={technology.name === selected.name ? 0 : -1}
+                onClick={() => setSelection(technology)}
+              >
+                <TechnologyMark technology={technology} />
+                <span>{technology.name}</span>
+              </button>
+            </div>
           ))}
         </div>
+
+        <aside id="technology-detail" className="technology-detail" aria-labelledby="technology-detail-title">
+          <span className="sr-only" role="status">{selected.name} selected. {associatedProjects.length} associated projects.</span>
+          <div key={selected.name} className="technology-detail-content">
+            <div className="technology-detail-header">
+              <TechnologyMark technology={selected} />
+              <div>
+                <p className="technology-detail-category">{selected.category}</p>
+                <h4 id="technology-detail-title" className="text-2xl font-semibold text-foreground">{selected.name}</h4>
+              </div>
+            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">{selected.description}</p>
+
+            <div className="technology-detail-group">
+              <h5 className="font-semibold text-sm text-foreground">Practical experience</h5>
+              <p className="text-sm leading-relaxed text-muted-foreground">{selected.experience}</p>
+              {selected.level && (
+                <span className="technology-rating">
+                  <Star size={13} aria-hidden="true" /> Self-assessed proficiency {selected.level}/5
+                </span>
+              )}
+            </div>
+
+            <div className="technology-detail-group">
+              <h5 className="font-semibold text-sm text-foreground">Associated projects</h5>
+              {associatedProjects.length > 0 ? (
+                <ul className="technology-projects">
+                  {associatedProjects.map(project => {
+                    const label = <>{project.title}<ArrowUpRight size={15} aria-hidden="true" /></>;
+                    const href = project.githubUrl ?? project.demoUrl;
+                    return (
+                      <li key={project.id}>
+                        {project.slug ? (
+                          <Link href={`/projects/${project.slug}`}>{label}</Link>
+                        ) : href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+                        ) : (
+                          <span>{project.title}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No matching project in the portfolio.</p>
+              )}
+            </div>
+          </div>
+        </aside>
       </div>
-    </motion.div>
+    </section>
   );
 }
 
@@ -129,9 +198,7 @@ export default function Skills() {
   return (
     <div className="reveal-boundary py-16 bg-background transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Header */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-10">
           <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4" text="Skills & Expertise" />
           <AnimatedSection variant="fadeUp">
             <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
@@ -140,76 +207,12 @@ export default function Skills() {
             </p>
           </AnimatedSection>
         </div>
-        
-        {/* Technical Skills */}
-        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Technical Skills" />
-        <AnimatedSection variant="fadeUp" delay={0.2} className="mb-16">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            
-            {/* AI/ML & Data Science */}
-            <AnimatedSection variant="slideLeft" delay={0.4}>
-              <h4 className="text-lg font-semibold text-secondary-custom mb-6 flex items-center">
-                <Brain className="text-primary-custom mr-3" size={20} />
-                AI/ML & Data Science
-              </h4>
-              <div className="space-y-4">
-                {aiMlSkills.map((skill, index) => (
-                  <SkillBar key={skill.name} name={skill.name} level={skill.level} delay={index * 0.1} />
-                ))}
-              </div>
-            </AnimatedSection>
 
-            {/* Programming Languages */}
-            <AnimatedSection variant="fadeUp" delay={0.5}>
-              <h4 className="text-lg font-semibold text-secondary-custom mb-6 flex items-center">
-                <Code className="text-primary-custom mr-3" size={20} />
-                Programming Languages
-              </h4>
-              <div className="space-y-4">
-                {programmingSkills.map((skill, index) => (
-                  <SkillBar key={skill.name} name={skill.name} level={skill.level} color="text-accent-custom" delay={index * 0.1} />
-                ))}
-              </div>
-            </AnimatedSection>
+        <div className="technology-strip mb-10">
+          <LogoLoop logos={logoItems} />
+        </div>
+        <TechnologyExplorer />
 
-            {/* Frameworks & Libraries */}
-            <AnimatedSection variant="slideRight" delay={0.6}>
-              <h4 className="text-lg font-semibold text-secondary-custom mb-6 flex items-center">
-                <Server className="text-primary-custom mr-3" size={20} />
-                Frameworks & Libraries
-              </h4>
-              <div className="space-y-4">
-                {frameworksLibraries.map((skill, index) => (
-                  <SkillBar key={skill.name} name={skill.name} level={skill.level} color="text-green-500" delay={index * 0.1} />
-                ))}
-              </div>
-            </AnimatedSection>
-          </div>
-        </AnimatedSection>
-        
-        {/* Tools & Technologies */}
-        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Tools & Technologies" />
-        <AnimatedSection variant="fadeUp" delay={0.8} className="mb-16">
-          <AnimatedStagger className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6" staggerDelay={0.1}>
-            {tools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <StaggerItem
-                  key={tool.name}
-                  variant="scale"
-                  className="skill-spotlight relative bg-card hover:bg-accent/50 dark:hover:bg-accent/20 hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-200 p-4 rounded-xl text-center group border border-border motion-safe:hover:-translate-y-1"
-                  onPointerMove={trackCardLight}
-                  onPointerLeave={clearCardLight}
-                  onPointerCancel={clearCardLight}
-                >
-                  <Icon className="text-3xl text-muted-foreground group-hover:text-primary-custom transition-colors mb-2 mx-auto" />
-                  <div className="text-sm font-medium text-foreground">{tool.name}</div>
-                </StaggerItem>
-              );
-            })}
-          </AnimatedStagger>
-        </AnimatedSection>
-        
         {/* Soft Skills */}
         <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Soft Skills" />
         <AnimatedSection variant="fadeUp" delay={0.5}>

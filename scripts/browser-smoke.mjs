@@ -212,6 +212,20 @@ try {
   await evaluate(`document.querySelector('button[title="Copy Email"]').click()`);
   await until(() => evaluate(`!!document.querySelector('[aria-label="Dismiss notification"]')`), "Contact copy action did not show a toast");
   await check(`!!document.querySelector('button[aria-label="Dismiss notification"]')`, "Contact notification has a named close control");
+  await navigate("/#skills", "Technology Explorer");
+  await check(`document.querySelector('#technology-detail-title').textContent === 'Python' && document.querySelector('.technology-card[aria-pressed="true"]').textContent === 'Python'`, "Technology explorer opens with Python selected");
+  await evaluate(`[...document.querySelectorAll('.technology-filter')].find(button => button.textContent === 'Web & APIs').click()`);
+  await until(() => evaluate(`document.querySelectorAll('.technology-card').length === 6 && document.querySelector('#technology-detail-title').textContent === 'React'`), "Technology category did not filter the explorer");
+  await check(`[...document.querySelectorAll('#technology-detail .technology-projects a')].map(link => link.pathname).sort().join('|') === '/projects/article-forge|/projects/india-through-time|/projects/legalmate'`, "React detail links to its documented projects");
+  await evaluate(`document.querySelector('.technology-card[aria-pressed="true"]').focus()`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await until(() => evaluate(`document.querySelector('#technology-detail-title').textContent === 'Streamlit' && document.activeElement.textContent === 'Streamlit'`), "Keyboard navigation did not select a new technology");
+  await check(`document.documentElement.scrollWidth === document.documentElement.clientWidth`, "Skills explorer fits a 320 px viewport");
+  await evaluate(`document.querySelector('.logo-loop-pause').click()`);
+  await check(`document.querySelector('.logo-loop-pause').getAttribute('aria-pressed') === 'true' && getComputedStyle(document.querySelector('.logo-loop-track')).animationPlayState === 'paused'`, "Logo Loop pause control stops movement");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await until(() => evaluate(`getComputedStyle(document.querySelector('.logo-loop-track')).animationName === 'none'`), "Reduced-motion Logo Loop did not settle");
+  await check(`getComputedStyle(document.querySelector('.logo-loop-set[aria-hidden="true"]')).display === 'none'`, "Reduced motion shows one static set of technology logos");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {
