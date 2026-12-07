@@ -1,7 +1,7 @@
-import { scrollToPosition } from "@/lib/utils";
-import { Link, useLocation } from "wouter";
+import { sectionHref } from "@/lib/portfolioSections";
 import { Github, Linkedin, Twitter } from "lucide-react";
 import { SiKaggle } from "react-icons/si";
+import { SectionLink } from "./SectionLink";
 
 const socialLinks = [
   { icon: Github, href: "https://github.com/irkky", label: "GitHub" },
@@ -11,10 +11,10 @@ const socialLinks = [
 ];
 
 const quickLinks = [
-  { href: "/", label: "Home" },
-  { href: "/profile", label: "About" },
-  { href: "/projects", label: "Projects" },
-  { href: "/contact", label: "Contact" },
+  { href: sectionHref("home"), label: "Home" },
+  { href: sectionHref("profile"), label: "About" },
+  { href: sectionHref("projects"), label: "Projects" },
+  { href: sectionHref("contact"), label: "Contact" },
 ];
 
 const services = [
@@ -26,8 +26,6 @@ const services = [
 
 
 export default function Footer() {
-  const [location] = useLocation();
-
   return (
     <footer className="bg-card border-t py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -63,17 +61,12 @@ export default function Footer() {
             <ul className="space-y-2">
               {quickLinks.map((link) => (
                 <li key={link.href}>
-                  <Link 
+                  <SectionLink
                     href={link.href}
-                    onClick={() => {
-                      if (location === link.href) {
-                        scrollToPosition(0);
-                      }
-                    }}
                     className="text-muted-foreground hover:text-primary transition-colors duration-200"
                   >
                     {link.label}
-                  </Link>
+                  </SectionLink>
                 </li>
               ))}
             </ul>

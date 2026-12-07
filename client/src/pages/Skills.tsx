@@ -1,4 +1,6 @@
 import BlurText from "@/components/BlurText";
+import { clearCardLight, trackCardLight } from "@/lib/cardLighting";
+import "./Skills.css";
 import { 
   Code, Server, Users, Lightbulb, MessageCircle, Rocket, Brain, Star 
 } from "lucide-react";
@@ -195,7 +197,10 @@ export default function Skills() {
                 <StaggerItem
                   key={tool.name}
                   variant="scale"
-                  className="bg-card hover:bg-accent/50 dark:hover:bg-accent/20 hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-200 p-4 rounded-xl text-center group border border-border hover:-translate-y-1"
+                  className="skill-spotlight relative bg-card hover:bg-accent/50 dark:hover:bg-accent/20 hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-200 p-4 rounded-xl text-center group border border-border motion-safe:hover:-translate-y-1"
+                  onPointerMove={trackCardLight}
+                  onPointerLeave={clearCardLight}
+                  onPointerCancel={clearCardLight}
                 >
                   <Icon className="text-3xl text-muted-foreground group-hover:text-primary-custom transition-colors mb-2 mx-auto" />
                   <div className="text-sm font-medium text-foreground">{tool.name}</div>
@@ -215,7 +220,10 @@ export default function Skills() {
                 <StaggerItem
                   key={skill.title}
                   variant="scale"
-                  className={`bg-gradient-to-br ${skill.color} p-6 rounded-xl text-center hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-300 border border-border/50 hover:-translate-y-1`}
+                  className={`skill-spotlight relative bg-gradient-to-br ${skill.color} p-6 rounded-xl text-center hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-300 border border-border/50 motion-safe:hover:-translate-y-1`}
+                  onPointerMove={trackCardLight}
+                  onPointerLeave={clearCardLight}
+                  onPointerCancel={clearCardLight}
                 >
                   <Icon className={`${skill.iconColor} mb-4 mx-auto`} size={32} />
                   <h4 className="font-semibold text-secondary-custom mb-2">{skill.title}</h4>

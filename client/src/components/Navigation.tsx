@@ -1,49 +1,41 @@
-import { scrollToPosition } from "@/lib/utils";
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
+import { useActiveSection } from "@/hooks/use-active-section";
+import { portfolioPath, portfolioSections, sectionHref } from "@/lib/portfolioSections";
 import GooeyNav from "./GooeyNav";
 import RkkyLogo from "./RkkyLogo";
+import { SectionLink } from "./SectionLink";
 
-
-const navItems = [
-  { href: "/", label: "Home" },
-  { href: "/profile", label: "Profile" },
-  { href: "/projects", label: "Projects" },
-  { href: "/skills", label: "Skills" },
-  { href: "/activities", label: "Activities" },
-  { href: "/contact", label: "Contact" },
-];
+const navItems = portfolioSections.map(({ id, label }) => ({ id, label, href: sectionHref(id) }));
 
 export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const activeIndex = navItems.findIndex(({ href }) =>
-    location === href || (href !== "/" && location.startsWith(href + "/"))
-  );
-  const activeHref = navItems[activeIndex]?.href;
+  const onPortfolio = portfolioPath.test(location);
+  const visibleSection = useActiveSection(onPortfolio);
+  const activeSection = onPortfolio ? visibleSection : location.startsWith("/projects/") ? "projects" : undefined;
+  const activeIndex = navItems.findIndex(({ id }) => id === activeSection);
 
   return (
     <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur-sm shadow-sm z-50 border-b">
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex-shrink-0 md:justify-self-start">
-            <Link 
-              href="/"
+            <SectionLink
+              href={sectionHref("home")}
               aria-label="RKKY — home"
               className="inline-flex min-h-11 items-center rounded-md text-foreground transition-colors duration-200 hover:text-primary focus-visible:text-primary"
-              onClick={() => location === '/' && scrollToPosition(0)}
             >
               <RkkyLogo />
-            </Link>
+            </SectionLink>
           </div>
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex md:justify-self-center">
             <GooeyNav
               items={navItems}
-              location={location}
               activeIndex={activeIndex}
               theme="dark"
               color="#f4f4f5"
@@ -81,24 +73,19 @@ export default function Navigation() {
           <div className="md:hidden">
             <div id="mobile-navigation" className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-background border-t">
               {navItems.map((item) => (
-                <Link
+                <SectionLink
                   key={item.href}
                   href={item.href}
-                  aria-current={activeHref === item.href ? "page" : undefined}
+                  aria-current={activeSection === item.id ? "location" : undefined}
                   className={`block px-3 py-2 text-base font-medium transition-colors ${
-                    activeHref === item.href
+                    activeSection === item.id
                       ? "text-primary" 
                       : "text-muted-foreground hover:text-primary"
                   }`}
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    if (location === item.href) {
-                      scrollToPosition(0);
-                    }
-                  }}
+                  onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item.label}
-                </Link>
+                </SectionLink>
               ))}
             </div>
           </div>

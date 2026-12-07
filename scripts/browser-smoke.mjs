@@ -74,20 +74,25 @@ try {
     passed++;
     console.log(`PASS ${label}`);
   };
-  const navigate = async (path, text) => {
+  const navigate = async (path, text, expectedPath = path) => {
     await call("Page.navigate", { url: origin + path });
-    await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.body.innerText.includes(${JSON.stringify(text)})`), `Page failed: ${path}`);
+    await until(() => evaluate(`location.pathname + location.hash === ${JSON.stringify(expectedPath)} && document.body.innerText.includes(${JSON.stringify(text)})`), `Page failed: ${path}`);
     await delay(600);
   };
+  const activeSection = (id) => `document.querySelector('.gooey-nav a[aria-current="location"]')?.hash === '#${id}'`;
+  const sectionPosition = (id) => `Math.abs(document.getElementById('${id}').getBoundingClientRect().top - 96) < 2`;
   await call("Runtime.enable");
   await call("Page.enable");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await navigate("/", "Hi, I'm");
+  await check(`[...document.querySelectorAll('main > section')].map(section => section.id).join('|') === 'home|profile|projects|skills|activities|contact'`, "The main page renders all six sections in order");
+  await check(`[...document.querySelectorAll('main > section')].every(section => getComputedStyle(section).scrollMarginTop === '96px')`, "All sections have the navbar scroll offset");
   await check(`!document.querySelector('a button')`, "Home actions use single links");
-  await evaluate(`document.querySelector('nav a[href="/projects"]').focus()`);
+  await check(`[...document.querySelectorAll('#home .hero-cta')].slice(0, 2).map(link => link.hash).join('|') === '#projects|#contact'`, "Hero links target their sections");
+  await evaluate(`document.querySelector('nav a[href="#projects"]').focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
-  await check(`location.pathname === '/' && document.querySelector('nav a[aria-current="page"]').getAttribute('href') === '/'`, "Space does not select a different route");
+  await check(`location.pathname === '/' && location.hash === '' && ${activeSection("home")}`, "Space does not follow a section link");
   await check(`getComputedStyle(document.activeElement).outlineStyle !== 'none'`, "Keyboard focus is visible");
   await evaluate(`window.sawRouteFallback = false;
     new MutationObserver(() => {
@@ -95,9 +100,13 @@ try {
     }).observe(document.querySelector('main'), { childList: true, subtree: true });`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await until(() => evaluate(`location.pathname === '/projects' && !!document.querySelector('article')`), "Enter did not navigate");
-  passed++; console.log("PASS Enter navigates to Projects");
+  await until(() => evaluate(`location.pathname === '/' && location.hash === '#projects' && ${sectionPosition("projects")} && ${activeSection("projects")}`), "Enter did not scroll to Projects");
+  passed++; console.log("PASS Enter scrolls to Projects and updates the active pill");
   await check(`!window.sawRouteFallback`, "First navigation shows no loading screen");
+  await evaluate(`document.getElementById('skills').scrollIntoView({behavior:'instant'})`);
+  await until(() => evaluate(`location.hash === '#projects' && ${activeSection("skills")}`), "Scroll spy did not follow manual scrolling");
+  passed++; console.log("PASS Scroll spy follows the visible section without changing the URL");
+  await evaluate(`document.getElementById('projects').scrollIntoView({behavior:'instant'})`);
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
   await until(() => evaluate(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'History of India|LegalMate'`), "Web Apps filter failed");
   passed++; console.log("PASS Project category filtering");
@@ -129,13 +138,17 @@ try {
     await until(() => evaluate(`document.querySelector('main h1')?.textContent === ${JSON.stringify(title)} && document.querySelector('main header img')?.naturalWidth > 0`), `Case study or screenshot missing: ${slug}`);
     await check(`document.documentElement.scrollWidth === document.documentElement.clientWidth`, `Case study fits 320 px: ${slug}`);
   }
-  await navigate("/profile", "My Journey");
+  await evaluate(`document.querySelector('main a[href="/#projects"]').click()`);
+  await until(() => evaluate(`location.pathname === '/' && location.hash === '#projects' && ${sectionPosition("projects")}`), "Case study could not return to the Projects section");
+  passed++; console.log("PASS Case studies link back to the Projects section");
+  await navigate("/profile", "My Journey", "/#profile");
+  await check(sectionPosition("profile"), "Legacy Profile URL resolves to the section");
   await check(`getComputedStyle(document.querySelector('.pc-card-wrapper')).touchAction.includes('pan-y')`, "Profile allows vertical touch scrolling");
   await navigate("/missing-page", "404 Page Not Found");
   await check(`getComputedStyle(document.querySelector('main h1')).color === getComputedStyle(document.querySelector('main')).color`, "404 heading uses readable theme color");
   const fallback = await call("Page.addScriptToEvaluateOnNewDocument", { source: `HTMLCanvasElement.prototype.getContext = () => null;` });
   await navigate("/", "Hi, I'm");
-  await check(`!!document.querySelector('a[href="/projects"]')`, "Home survives unavailable WebGL");
+  await check(`!!document.querySelector('#home a[href="#projects"]')`, "Home survives unavailable WebGL");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: fallback.identifier });
   const graphicsProbe = await call("Page.addScriptToEvaluateOnNewDocument", { source: `
     window.graphics = { allocations: 0, live: new Set(), pending: new Map(), duplicateFrames: false };
@@ -183,8 +196,8 @@ try {
   await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
   await delay(400);
   await check(`graphics.live.size === window.liveBeforeResize`, "Resizing replaces old graphics resources without leaking");
-  await evaluate(`document.querySelector('a[href="/projects"]').click()`);
-  await until(() => evaluate(`location.pathname === '/projects' && !!document.querySelector('article')`), "Navigation after graphics failed");
+  await evaluate(`document.querySelector('#home a[href="#projects"]').click()`);
+  await until(() => evaluate(`location.hash === '#projects' && ${sectionPosition("projects")} && graphics.live.size === 0`), "Scrolling away from the hero did not release graphics");
   await check(`graphics.live.size === 0`, "Leaving Home releases all WebGL resources");
   await check(`!!graphics.renderCallback && ![...graphics.pending.values()].includes(graphics.renderCallback)`, "Leaving Home cancels the graphics animation frame");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: graphicsProbe.identifier });
@@ -197,7 +210,7 @@ try {
     };
   ` });
   await navigate("/", "Hi, I'm");
-  await check(`!!document.querySelector('a[href="/projects"]')`, "Home survives unsupported texture formats");
+  await check(`!!document.querySelector('#home a[href="#projects"]')`, "Home survives unsupported texture formats");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: unsupported.identifier });
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const reduced = await call("Page.addScriptToEvaluateOnNewDocument", { source: `window.contextCalls = 0; const original = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(...args) { window.contextCalls++; return original.apply(this,args); };` });
@@ -207,10 +220,19 @@ try {
   await check(`window.lastScroll.behavior === 'auto'`, "Scroll button respects reduced motion");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: reduced.identifier });
   await call("Emulation.setEmulatedMedia", { features: [] });
-  for (const [path, text] of [["/skills", "Skills & Expertise"], ["/activities", "Beyond"], ["/contact", "Get In Touch"]]) {
-    await navigate(path, text);
-    passed++; console.log(`PASS Page ${path}`);
+  for (const [id, text] of [["skills", "Skills & Expertise"], ["activities", "Beyond"], ["contact", "Get In Touch"]]) {
+    await navigate(`/#${id}`, text);
+    await until(() => evaluate(sectionPosition(id)), `Anchor did not settle at #${id}`);
+    await check(sectionPosition(id), `Deep link positions #${id} below the navbar`);
   }
+  await evaluate(`document.querySelector('button[aria-controls="mobile-navigation"]').click()`);
+  await until(() => evaluate(`document.querySelector('#mobile-navigation a[aria-current="location"]')?.hash === '#contact'`), "Mobile active section was not updated");
+  await evaluate(`document.querySelector('#mobile-navigation a[href="#profile"]').click()`);
+  await until(() => evaluate(`location.hash === '#profile' && !document.querySelector('#mobile-navigation') && ${sectionPosition("profile")}`), "Mobile menu did not scroll and close");
+  passed++; console.log("PASS Mobile menu scrolls to sections and closes");
+  await evaluate(`document.querySelector('footer a[href="#contact"]').click()`);
+  await until(() => evaluate(`location.hash === '#contact' && ${sectionPosition("contact")}`), "Footer quick link did not scroll to Contact");
+  passed++; console.log("PASS Footer quick links scroll to their sections");
   await evaluate(`document.querySelector('button[title="Copy Email"]').click()`);
   await until(() => evaluate(`!!document.querySelector('[aria-label="Dismiss notification"]')`), "Contact copy action did not show a toast");
   await check(`!!document.querySelector('button[aria-label="Dismiss notification"]')`, "Contact notification has a named close control");

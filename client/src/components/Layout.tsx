@@ -1,7 +1,8 @@
 import Navigation from "./Navigation";
 import Footer from "./Footer";
 import { useLocation } from "wouter";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { portfolioSections } from "@/lib/portfolioSections";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -10,12 +11,36 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const [pathname] = useLocation();
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const previousBehavior = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    window.scrollTo(0, 0);
-    root.style.scrollBehavior = previousBehavior;
+  useLayoutEffect(() => {
+    const cleanPath = pathname.replace(/\/$/, "");
+    const legacySection = portfolioSections.find(({ id }) => id !== "home" && cleanPath === `/${id}`);
+    if (legacySection) {
+      window.history.replaceState(window.history.state, "", `/${window.location.search}#${legacySection.id}`);
+    }
+
+    const hash = window.location.hash;
+    const targetId = hash.slice(1);
+    const target = targetId && document.getElementById(targetId);
+    if (target) {
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+    } else if (pathname !== "/") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    if (!target || document.fonts?.status !== "loading") return;
+    // A font swap can change the height of every section above the fragment.
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    for (const event of ["pointerdown", "touchstart", "wheel", "keydown"]) {
+      window.addEventListener(event, cancel, { passive: true, signal: controller.signal });
+    }
+    void document.fonts.ready.then(() => {
+      if (!controller.signal.aborted && target.isConnected && window.location.hash === hash) {
+        target.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+      cancel();
+    });
+    return cancel;
   }, [pathname]);
 
   return (

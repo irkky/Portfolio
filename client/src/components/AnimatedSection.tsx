@@ -1,5 +1,5 @@
 import { motion } from "framer-motion"
-import { useInView } from "framer-motion"
+import { useInView, useReducedMotion } from "framer-motion"
 import { useRef } from "react"
 
 interface AnimatedSectionProps {
@@ -43,10 +43,11 @@ export default function AnimatedSection({
   className = "", 
   delay = 0,
   variant = 'fadeUp',
-  duration = 0.6,
+  duration = 0.4,
   once = true
 }: AnimatedSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const reducedMotion = useReducedMotion()
   const isInView = useInView(ref, { once, margin: "-100px" })
 
   const selectedVariant = variants[variant]
@@ -54,11 +55,11 @@ export default function AnimatedSection({
   return (
     <motion.div
       ref={ref}
-      initial={selectedVariant.initial}
-      animate={isInView ? selectedVariant.animate : selectedVariant.initial}
+      initial={reducedMotion ? false : selectedVariant.initial}
+      animate={reducedMotion || isInView ? selectedVariant.animate : selectedVariant.initial}
       transition={{ 
-        duration,
-        delay,
+        duration: reducedMotion ? 0 : duration,
+        delay: reducedMotion ? 0 : delay,
         ease: variant === 'bounce' ? [0.68, -0.55, 0.265, 1.55] : [0.21, 0.47, 0.32, 0.98],
         type: variant === 'bounce' ? 'spring' : 'tween',
         stiffness: variant === 'bounce' ? 100 : undefined,
@@ -82,19 +83,20 @@ export function AnimatedStagger({
   staggerDelay?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const reducedMotion = useReducedMotion()
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
   return (
     <motion.div
       ref={ref}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
+      initial={reducedMotion ? false : "hidden"}
+      animate={reducedMotion || isInView ? "visible" : "hidden"}
       variants={{
         hidden: { opacity: 0 },
         visible: {
           opacity: 1,
           transition: {
-            staggerChildren: staggerDelay
+            staggerChildren: reducedMotion ? 0 : staggerDelay
           }
         }
       }}
@@ -109,12 +111,13 @@ export function AnimatedStagger({
 export function StaggerItem({ 
   children, 
   className = "",
-  variant = 'fadeUp'
+  variant = 'fadeUp',
+  ...pointerEvents
 }: {
   children: React.ReactNode
   className?: string
   variant?: 'fadeUp' | 'fadeIn' | 'slideLeft' | 'slideRight' | 'scale'
-}) {
+} & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerMove" | "onPointerLeave" | "onPointerCancel">) {
   const selectedVariant = variants[variant]
 
   return (
@@ -124,10 +127,11 @@ export function StaggerItem({
         visible: selectedVariant.animate
       }}
       transition={{
-        duration: 0.6,
+        duration: 0.4,
         ease: [0.21, 0.47, 0.32, 0.98]
       }}
       className={className}
+      {...pointerEvents}
     >
       {children}
     </motion.div>

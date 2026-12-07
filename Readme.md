@@ -21,7 +21,8 @@ npm run dev
 ```
 
 Open the local address for the port printed by the server (5000 by default).
-Use the navigation to explore pages, search/filter projects, and open project details.
+Use the navigation to scroll between portfolio sections, search or filter projects, and open project details.
+Sections can be shared with links such as `/#projects`. Full project case studies have separate URLs.
 Press Escape to close project details. Stop the server with Ctrl+C.
 No environment file is required. To choose another port, set `$env:PORT = "5001"` before starting.
 
@@ -45,7 +46,7 @@ The test starts its own temporary server and hidden Chrome session and closes th
 On Windows it uses Chrome's standard installation path; set `BROWSER_PATH` to your
 Chrome or Edge executable if needed. It uses a separate temporary browser profile.
 Checks include mobile popup bounds, keyboard navigation, graphics fallbacks and cleanup,
-reduced motion, page navigation, and production startup with development imports blocked.
+reduced motion, section navigation, direct case-study routes, and production startup with development imports blocked.
 
 If Windows reports `spawn EPERM` during a build, check whether the terminal or sandbox
 blocks child processes; retry from an authorized terminal. For a port conflict, inspect
@@ -91,18 +92,18 @@ I'm Rishabh Kumar Kannaujiya, an AI/ML Developer and a Generative AI enthusiast.
   </tr>
 </table>
 
-### 📄 Portfolio Pages
+### 📄 Portfolio Sections
 
 <details open>
-<summary><b>Click to explore all pages</b></summary>
+<summary><b>Click to explore all sections</b></summary>
 
-| Page | Description | Features |
+| Section | Description | Features |
 |------|-------------|----------|
 | 🏠 **Home** | Hero introduction | Animated text, CTAs, smooth scrolling |
 | 👤 **Profile** | Comprehensive about section | Bio, education, experience, achievements |
 | 🚀 **Projects** | Showcase of work | Detailed descriptions, live demos, GitHub links |
 | 💪 **Skills** | Technical expertise | Interactive skill cards, proficiency levels |
-| 🎯 **Extracurricular** | Beyond coding | Activities, interests, community involvement |
+| 🎯 **Activities** | Beyond coding | Activities, interests, community involvement |
 | 📬 **Contact** | Get in touch | Social links, Number, Mail |
 
 </details>

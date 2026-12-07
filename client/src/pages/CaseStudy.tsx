@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, ArrowUpRight, Play } from "lucide-react";
 import PageTransition from "@/components/PageTransition";
+import { SectionLink } from "@/components/SectionLink";
+import { sectionHref } from "@/lib/portfolioSections";
 import BlurText from "@/components/BlurText";
 import ProjectArtwork from "@/components/ProjectArtwork";
 import { projects } from "./Projects";
@@ -107,11 +109,11 @@ export default function CaseStudy() {
   const study = studies[params?.slug || ""];
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
 
-  if (!project || !study) return <div className="max-w-6xl mx-auto px-6 py-24"><h1 className="text-3xl mb-5">Case study not found</h1><Link href="/projects" className="project-button">Back to projects</Link></div>;
+  if (!project || !study) return <div className="max-w-6xl mx-auto px-6 py-24"><h1 className="text-3xl mb-5">Case study not found</h1><SectionLink href={sectionHref("projects")} className="project-button">Back to projects</SectionLink></div>;
 
   return <PageTransition variant="fade">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-      <Link href="/projects" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-12"><ArrowLeft size={16} /> All projects</Link>
+      <SectionLink href={sectionHref("projects")} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-12"><ArrowLeft size={16} /> All projects</SectionLink>
       <header className="grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-16 items-center mb-12 sm:mb-20">
         <div>
           <p className="case-label mb-5">{study.eyebrow}</p>

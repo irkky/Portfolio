@@ -152,6 +152,8 @@ export default function Extracurricular() {
                   <motion.img 
                     src={activity.image} 
                     alt={activity.title} 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-110"
                     whileHover={{ scale: 1.05 }}
                     transition={{ duration: 0.3 }}

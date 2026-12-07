@@ -32,7 +32,7 @@
 
   .project-card::before {
     background: radial-gradient(
-      235px circle at var(--project-spotlight-x, 50%) var(--project-spotlight-y, 50%),
+      235px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%),
       color-mix(in srgb, var(--primary) 15%, transparent),
       transparent 100%
     );
@@ -41,7 +41,7 @@
   .project-card::after {
     padding: 1px;
     background: radial-gradient(
-      150px circle at var(--project-spotlight-x, 50%) var(--project-spotlight-y, 50%),
+      150px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%),
       color-mix(in srgb, var(--accent) 85%, transparent),
       transparent 100%
     );

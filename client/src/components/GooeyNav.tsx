@@ -1,6 +1,5 @@
 /*! Gooey Nav adapted from React Bits by David Haz. MIT + Commons Clause, see /licenses/react-bits-gooey-nav.txt. */
-import { Link } from 'wouter';
-import { scrollToPosition } from '@/lib/utils';
+import { SectionLink } from './SectionLink';
 import './GooeyNav.css';
 
 import {
@@ -40,7 +39,6 @@ interface GooeyNavProps {
   initialActiveIndex?: number;
   activeIndex?: number;
   onChange?: (index: number, item: GooeyNavItem) => void;
-  location: string;
   theme?: Palette;
   color?: string;
   activeTextColor?: string;
@@ -339,7 +337,6 @@ const GooeyNav = ({
   initialActiveIndex = 0,
   activeIndex,
   onChange,
-  location,
   theme = 'dark',
   color,
   activeTextColor,
@@ -908,11 +905,10 @@ const GooeyNav = ({
       }
       const shared = {
         className: LINK,
-        'aria-current': index === current ? ('page' as const) : undefined,
+        'aria-current': index === current ? ('location' as const) : undefined,
         onClick: (event: MouseEvent) => {
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           if (!item.href || item.href === '#') event.preventDefault();
-          if (item.href === location) scrollToPosition(0);
           select(index);
         }
       };
@@ -924,9 +920,9 @@ const GooeyNav = ({
           data-active={index === current ? '' : undefined}
         >
           {item.href ? (
-            <Link href={item.href} {...shared}>
+            <SectionLink href={item.href} {...shared}>
               {content}
-            </Link>
+            </SectionLink>
           ) : (
             <button type="button" {...shared}>
               {content}
