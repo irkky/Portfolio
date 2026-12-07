@@ -1,21 +1,13 @@
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import { resumeDownloadUrl } from "@/lib/resume";
 import { sectionHref } from "@/lib/portfolioSections";
-import { scrollToPosition } from "@/lib/utils";
 import { SectionLink } from "@/components/SectionLink";
-import { ArrowDownToLine, ArrowRight, Code, Mail, ChevronDown } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Code, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { motion, useInView, useReducedMotion } from "framer-motion";
-import AnimatedSection from "@/components/AnimatedSection";
+import { motion, useReducedMotion } from "framer-motion";
 import BlurText from "@/components/BlurText";
 import NeuralASCIIBackground from "@/components/NeuralASCIIBackground";
 import "./Home.css";
-
-const stats = [
-  { value: "15+", label: "Projects Completed" },
-  { value: "1+", label: "Years Experience" },
-  { value: "15+", label: "Technologies" },
-];
 
 function HeroCta({ children }: { children: ReactNode }) {
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -41,16 +33,12 @@ function HeroCta({ children }: { children: ReactNode }) {
 }
 
 export default function Home() {
-  const heroRef = useRef<HTMLElement>(null);
-  const statsRef = useRef<HTMLElement>(null);
-  const heroVisible = useInView(heroRef);
   const reducedMotion = useReducedMotion();
-  const animateScrollCue = heroVisible && !reducedMotion;
 
   return (
     <div>
       {/* Hero Section */}
-      <section ref={heroRef} className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
+      <section className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
         <NeuralASCIIBackground />
         <div aria-hidden="true" className="hero-ascii-veil pointer-events-none absolute inset-0" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -114,57 +102,7 @@ export default function Home() {
             </motion.div>
           </div>
         </div>
-
-        {/* Scroll indicator */}
-        <motion.button
-          type="button"
-          aria-label="Scroll to featured statistics"
-          className="absolute bottom-8 left-1/2 transform -translate-x-1/2"
-          animate={animateScrollCue ? { y: [0, 10, 0] } : { y: 0 }}
-          transition={animateScrollCue ? { duration: 2, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }}
-          onClick={() => {
-            const stats = statsRef.current;
-            if (stats) {
-              const margin = parseFloat(getComputedStyle(stats).scrollMarginTop);
-              scrollToPosition(window.scrollY + stats.getBoundingClientRect().top - margin);
-            }
-          }}
-        >
-          <ChevronDown className="text-muted-foreground" size={24} />
-        </motion.button>
       </section>
-
-      {/* Quick Stats Section */}
-      <AnimatedSection>
-        <section ref={statsRef} className="scroll-mt-24 py-16 bg-card">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-12 justify-center place-items-center"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.6, staggerChildren: 0.1 }}
-              viewport={{ once: true }}
-            >
-              {stats.map((stat, index) => (
-                <motion.div
-                  key={index}
-                  className="text-center group"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, delay: index * 0.1 }}
-                  whileHover={{ scale: 1.1 }}
-                  viewport={{ once: true }}
-                >
-                  <div className="text-3xl font-bold text-primary mb-2 group-hover:text-accent transition-colors duration-200">
-                    {stat.value}
-                  </div>
-                  <div className="text-muted-foreground">{stat.label}</div>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </section>
-      </AnimatedSection>
     </div>
   );
 }

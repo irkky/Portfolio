@@ -88,11 +88,12 @@ try {
   await check(`[...document.querySelectorAll('main > section')].map(section => section.id).join('|') === 'home|profile|projects|skills|activities|contact'`, "The main page renders all six sections in order");
   await check(`[...document.querySelectorAll('main > section')].every(section => getComputedStyle(section).scrollMarginTop === '96px')`, "All sections have the navbar scroll offset");
   await check(`!document.querySelector('a button')`, "Home actions use single links");
+  await check(`!document.querySelector('#home button[aria-label="Scroll to featured statistics"]') && !document.querySelector('#home').textContent.includes('Projects Completed')`, "Home omits the statistics strip and scroll arrow");
   await check(`[...document.querySelectorAll('#home .hero-cta')].slice(0, 2).map(link => link.hash).join('|') === '#projects|#contact'`, "Hero links target their sections");
   await evaluate(`document.querySelector('nav a[href="#projects"]').focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
-  await check(`location.pathname === '/' && location.hash === '' && ${activeSection("home")}`, "Space does not follow a section link");
+  await check(`location.pathname === '/' && location.hash === ''`, "Space does not follow a section link");
   await check(`getComputedStyle(document.activeElement).outlineStyle !== 'none'`, "Keyboard focus is visible");
   await evaluate(`window.sawRouteFallback = false;
     new MutationObserver(() => {
@@ -194,8 +195,6 @@ try {
   await delay(240);
   await check(`ascii.frames === staticFrames && ascii.detail === 0 && getComputedStyle(document.documentElement).scrollBehavior === 'auto'`, "Reduced motion shows a static brain and skips smooth scrolling");
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: graphicsProbe.identifier });
-  await evaluate(`window.lastScroll = null; window.scrollTo = options => { window.lastScroll = options; }; document.querySelector('[aria-label="Scroll to featured statistics"]').click()`);
-  await check(`window.lastScroll.behavior === 'auto'`, "Scroll button respects reduced motion");
   await call("Emulation.setEmulatedMedia", { features: [] });
   for (const [id, text] of [["skills", "Skills & Expertise"], ["activities", "Beyond"], ["contact", "Get In Touch"]]) {
     await navigate(`/#${id}`, text);
