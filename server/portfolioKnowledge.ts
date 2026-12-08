@@ -75,6 +75,9 @@ const identityFact: Fact = {
 const ageFact: Fact = {
   id: "age", title: "Age", text: "Rishabh is 22 years old.", tags: [], href: "/#profile",
 };
+const languagesFact: Fact = {
+  id: "spoken-languages", title: "Spoken languages", text: "Rishabh speaks Hindi and English.", tags: [], href: "/#profile",
+};
 const locationFact: Fact = {
   id: "location", title: "Current base", text: `Rishabh is based in **${currentBase}**, according to his public profile.`, tags: [], href: "/#profile",
 };
@@ -95,6 +98,14 @@ export function findDirectProfileFact(question: string) {
       /^(?:(?:what (?:is|s)|tell me|can you tell me|do you know) )?(?:(?:his|rishabh(?: s)?) )?(?:current )?age$/.test(query)) {
     return ageFact;
   }
+  const asksAboutSpokenLanguages = /\bspoken languages\b|\b(?:what|which) languages?\b.*\b(?:speak|speaks|communicate)\b/;
+  const namesSupportedLanguage = /\b(?:hindi|english)\b/;
+  const asksAboutCommunication = /\b(?:speak|speaks|talk|communicate|converse)\b/;
+  if (!/\b(?:programming|coding) languages?\b/.test(query) && (
+    asksAboutSpokenLanguages.test(query) || (namesSupportedLanguage.test(query) && asksAboutCommunication.test(query))
+  )) {
+    return languagesFact;
+  }
   if (/^(?:who (?:is|s) (?:he|rishabh(?: kumar kannaujiya)?)|whose portfolio (?:is this|is it)|what (?:does|do) (?:he|rishabh) do)$/.test(query)) {
     return factsById.get("profile");
   }
@@ -113,6 +124,36 @@ export function findDirectProfileFact(question: string) {
 }
 
 export const noPortfolioAnswer = "I couldn’t verify that from Rishabh’s public portfolio. You can ask about his projects, skills, internship, or [résumé](" + resumeViewUrl + ").";
+
+export function findSkillFit(question: string) {
+  const query = normalize(question);
+  const asksAboutFit = /\b(?:(?:can|could|would|will) (?:he|rishabh)(?: be able to)? (?:work|build|develop|handle|contribute|help|use)|(?:is|would) (?:he|rishabh)(?: be)? (?:a good fit|qualified|suitable)|would you recommend (?:him|rishabh))\b/;
+  if (privateQuestion.test(query) || /\bwithout\b/.test(query) || !asksAboutFit.test(query)) return;
+
+  const matches = technologies.filter(technology => exactPhrase(query, technology.name));
+  if (matches.length !== 1) return;
+  const [technology] = matches;
+  const tags = new Set((technology.projectTags ?? [technology.name]).map(normalize));
+  const examples = projects.filter(project => technology.projectIds?.includes(project.id) ||
+    project.technologies.some(name => tags.has(normalize(name))));
+  const named = projectFacts.filter(fact => exactPhrase(query, fact.title));
+  const facts = examples.flatMap(project => {
+    const fact = factsById.get(`project-${project.id}`);
+    return fact && (!named.length || named.includes(fact)) ? [fact] : [];
+  }).slice(0, 6);
+  const scope = named.length ? "the project you mentioned" : "Rishabh’s public portfolio";
+  return {
+    name: technology.name,
+    examples: facts,
+    unverified: `I couldn’t verify **${technology.name}** experience from ${scope}.`,
+  };
+}
+
+export function formatSkillFit(name: string, examples: Fact[]) {
+  const links = examples.map(({ title, href }) => `[${title}](${href})`);
+  const projects = new Intl.ListFormat("en").format(links);
+  return `Yes. Rishabh has hands-on **${name}** experience. You can see it in ${projects}.`;
+}
 
 export function findPortfolioFacts(questions: string[]) {
   const current = normalize(questions.at(-1) ?? "");

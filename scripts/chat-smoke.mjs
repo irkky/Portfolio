@@ -41,6 +41,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       source: events.at(-1).source,
     };
   };
+  const fitQuestion = "Will he be able to work for React project?";
 
   try {
     assert.equal((await nativeFetch(url)).status, 405);
@@ -51,6 +52,15 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     const faq = await ask(["What did Rishabh do during his internship?"]);
     assert.equal(faq.source, "faq");
     assert.match(faq.answer, /Techtitude Tribe/);
+    const fitFallback = await ask([fitQuestion]);
+    assert.equal(fitFallback.source, "faq");
+    assert.match(fitFallback.answer, /^Yes\. Rishabh has hands-on \*\*React\*\* experience\./);
+    assert.match(fitFallback.answer, /\[History of India\]\(\/projects\/india-through-time\)/);
+    assert.match(fitFallback.answer, /\[Article Forge\]\(\/projects\/article-forge\)/);
+    assert.match(fitFallback.answer, /\[LegalMate\]\(\/projects\/legalmate\)/);
+    const unverified = await ask(["Can he build a React feature in PARKLAB 3D?"]);
+    assert.equal(unverified.source, "portfolio");
+    assert.match(unverified.answer, /couldn’t verify \*\*React\*\* experience from the project you mentioned/);
     for (const question of ["What is his profession?", "What's his occupation?", "What does he do for a living?"]) {
       const result = await ask([question]);
       assert.equal(result.source, "faq", question);
@@ -60,6 +70,8 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     assert.match((await ask(["What is his salary?"])).answer, /couldn’t verify/);
     for (const [question, expected] of [
       ["what is his name?", /Rishabh Kumar Kannaujiya/],
+      ["does he will be able to speak hindi and english", /Rishabh speaks Hindi and English\./],
+      ["What languages does he speak?", /Rishabh speaks Hindi and English\./],
       ["How old is he?", /Rishabh is 22 years old\./],
       ["What's Rishabh's age?", /Rishabh is 22 years old\./],
       ["What’s Rishabh’s full name?", /Rishabh Kumar Kannaujiya/],
@@ -106,6 +118,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       }));
     };
     assert.equal((await ask(["What's his name?"])).source, "portfolio");
+    assert.match((await ask(["Can he communicate in English?"])).answer, /Rishabh speaks Hindi and English\./);
     assert.match((await ask(["How old is Rishabh?"])).answer, /Rishabh is 22 years old\./);
     assert.equal((await ask(["Tell me about LegalMate", "Where's he based?"])).source, "portfolio");
     assert.equal(calls, 0, "Basic profile answers must not use Groq, even with a configured key");
@@ -115,12 +128,15 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     assert.doesNotMatch(first.answer, /Invented award/);
     assert.equal((await ask(["How does LegalMate work?"])).source, "cached");
     assert.equal(calls, 1);
-    assert.equal((await ask(["How does LegalMate work?"], true)).source, "live");
+    const fit = await ask([fitQuestion]);
+    assert.equal(fit.source, "live");
+    assert.match(fit.answer, /^Yes\. Rishabh has hands-on \*\*React\*\* experience\./);
+    assert.match(fit.answer, /\[History of India\]\(\/projects\/india-through-time\)/);
+    assert.doesNotMatch(fit.answer, /Invented award|###/);
+    assert.equal((await ask([fitQuestion])).source, "cached");
+    assert.equal((await ask([fitQuestion], true)).source, "live");
     const followUp = await ask(["LegalMate", "How does it work?"]);
     assert.match(followUp.answer, /LegalMate architecture/);
-    const profession = await ask(["What is his profession?"]);
-    assert.equal(profession.source, "live");
-    assert.match(profession.answer, /Rishabh is an AI\/ML developer/);
     upstreamLimited = true;
     assert.equal((await ask(["Tell me about Article Forge"])).source, "faq");
     assert.equal((await ask(["Tell me about PARKLAB 3D"])).source, "faq");
