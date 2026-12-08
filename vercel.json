@@ -7,6 +7,10 @@
       "config": {
         "distDir": "dist/public"
       }
+    },
+    {
+      "src": "api/chat.ts",
+      "use": "@vercel/node"
     }
   ],
   "routes": [

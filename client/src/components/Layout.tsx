@@ -1,5 +1,6 @@
 import Navigation from "./Navigation";
 import Footer from "./Footer";
+import PortfolioAssistant from "./assistant/PortfolioAssistant";
 import { useLocation } from "wouter";
 import { useLayoutEffect } from "react";
 import { portfolioSections } from "@/lib/portfolioSections";
@@ -50,6 +51,7 @@ export default function Layout({ children }: LayoutProps) {
         {children}
       </main>
       <Footer />
+      <PortfolioAssistant />
     </div>
   );
 }

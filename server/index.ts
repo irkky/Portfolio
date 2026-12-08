@@ -1,8 +1,10 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes.js";
 import { setupVite, serveStatic, log } from "./vite.js";
+import chat from "../api/chat.js";
 
 const app = express();
+app.all("/api/chat", chat);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

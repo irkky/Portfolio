@@ -166,7 +166,7 @@
   border-block-end: 1px solid var(--border);
 }
 
-.signature-expertise h3 { color: var(--foreground); text-transform: uppercase; }
+.signature-expertise h3 { color: blueviolet; text-transform: uppercase; } 
 
 .signature-expertise ul {
   display: flex;
@@ -179,7 +179,7 @@
 .signature-brand {
   padding-block: clamp(0.8rem, 2vw, 1.15rem) 0.65rem;
 }
-.signature-brand-meta { color: var(--foreground); text-transform: uppercase; }
+.signature-brand-meta { color: greenyellow; text-transform: uppercase; }
 .signature-availability { display: inline-flex; align-items: center; gap: 0.5rem; }
 .signature-availability span { flex: 0 0 auto; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #14846a; box-shadow: 0 0 0 3px rgb(20 132 106 / 20%); }
 .dark .signature-availability span { background: #65d8ad; box-shadow: 0 0 0 3px rgb(101 216 173 / 16%); }

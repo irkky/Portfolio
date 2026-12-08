@@ -26,6 +26,21 @@ Sections can be shared with links such as `/#projects`. Full project case studie
 Press Escape to close project details. Stop the server with Ctrl+C.
 No environment file is required. To choose another port, set `$env:PORT = "5001"` before starting.
 
+## RISHABH.AI
+
+The assistant works with verified portfolio FAQs immediately. For live answers, add
+`GROQ_API_KEY` to the Vercel Environment Variables for the desired deployment
+environments and redeploy. Keep the key server-side and use the plain name
+`GROQ_API_KEY`. The `/api/chat` function uses Groq's `openai/gpt-oss-20b` to
+select records. The endpoint renders the text and links from the public catalog.
+
+For local live testing, copy `.env.example` to `.env.local`, add the key there,
+and run `node --env-file=.env.local --import tsx server/index.ts`. Optional
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` enable shared request
+limits across Vercel instances using Upstash Redis's free tier. The built-in
+limiter and short-lived answer cache otherwise operate per process. The FAQ
+continues working when the key is absent or the provider is busy or over quota.
+
 ## Check and build
 
 ```powershell
