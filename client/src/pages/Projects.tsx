@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import ProjectArtwork from "@/components/ProjectArtwork";
 import { projects, type Project } from "@/data/projects";
 import { createPortal } from "react-dom";
-import { ExternalLink, Github, X, ArrowUpRight } from "lucide-react";
+import { ExternalLink, Github, X, ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
@@ -19,14 +19,30 @@ const filters = [
   { id: "Web Scraping", label: "Web Scraping" },
 ];
 
+const INITIAL_PROJECT_COUNT = 6;
+const visibleCard = { opacity: 1, y: 0 };
+
 export default function Projects() {
   const reducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstExtraCardRef = useRef<HTMLElement>(null);
+  const focusExtraCard = useRef(false);
+
+  useLayoutEffect(() => {
+    if (expanded && focusExtraCard.current) {
+      firstExtraCardRef.current?.focus();
+      focusExtraCard.current = false;
+    } else if (!expanded && document.activeElement === toggleRef.current) {
+      toggleRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [expanded]);
 
 
   useEffect(() => {
@@ -87,6 +103,7 @@ export default function Projects() {
       .includes(search.toLowerCase());
     return matchesFilter && matchesSearch;
   }).sort((a, b) => Number(Boolean(b.slug)) - Number(Boolean(a.slug)));
+  const visibleProjects = expanded ? filteredProjects : filteredProjects.slice(0, INITIAL_PROJECT_COUNT);
 
   return (
     <div className="py-12 sm:py-20 bg-background">
@@ -120,7 +137,10 @@ export default function Projects() {
                 <input
                   id="project-search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setExpanded(false);
+                  }}
                   placeholder="Search projects or technologies"
                   className="w-full rounded-xl border border-border bg-card px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
@@ -138,7 +158,11 @@ export default function Projects() {
                 return (
                   <motion.button
                     key={filter.id}
-                    onClick={() => setActiveFilter(filter.id)}
+                    onClick={() => {
+                      if (active) return;
+                      setActiveFilter(filter.id);
+                      setExpanded(false);
+                    }}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.25, delay: idx * 0.05 }}
@@ -160,8 +184,8 @@ export default function Projects() {
         </AnimatedSection>
 
         {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProjects.map((project, index) => (
+        <div id="project-grid" className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {visibleProjects.map((project, index) => (
             <div
               key={project.id}
               className="project-card-stage flex min-w-0"
@@ -170,15 +194,20 @@ export default function Projects() {
               onPointerCancel={clearCardLight}
             >
               <motion.article
-                className="project-card bg-card rounded-xl overflow-hidden border border-border cursor-pointer relative flex w-full flex-col"
+                ref={index === INITIAL_PROJECT_COUNT ? firstExtraCardRef : undefined}
+                className="project-card bg-card rounded-xl overflow-hidden border border-border cursor-pointer relative flex w-full flex-col motion-reduce:!opacity-100 motion-reduce:!transform-none"
                 tabIndex={0}
                 role="button"
                 aria-haspopup="dialog"
                 aria-label={`View details for ${project.title}`}
-                initial={reducedMotion ? false : { opacity: 0.82, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={reducedMotion ? false : index < INITIAL_PROJECT_COUNT ? { opacity: 0.82, y: 12 } : { opacity: 0.45, y: 16 }}
+                whileInView={index < INITIAL_PROJECT_COUNT ? visibleCard : undefined}
+                animate={index >= INITIAL_PROJECT_COUNT ? visibleCard : undefined}
                 viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: Math.min(index, 3) * 0.045 }}
+                transition={reducedMotion ? { duration: 0 } : {
+                  duration: 0.3,
+                  delay: index < INITIAL_PROJECT_COUNT ? Math.min(index, 3) * 0.045 : Math.min(index - INITIAL_PROJECT_COUNT, 8) * 0.045,
+                }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setSelectedProject(project)}
                 onKeyDown={(event) => handleProjectKeyDown(event, project)}
@@ -239,6 +268,25 @@ export default function Projects() {
             </div>
           ))}
         </div>
+
+        {filteredProjects.length > INITIAL_PROJECT_COUNT && (
+          <div className="mt-8 flex justify-center">
+            <button
+              ref={toggleRef}
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="project-grid"
+              onClick={(event) => {
+                focusExtraCard.current = !expanded && event.detail === 0;
+                setExpanded(!expanded);
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
+              {expanded ? "Show Less" : "Show More Projects"}
+              {expanded ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+            </button>
+          </div>
+        )}
 
         {filteredProjects.length === 0 && <div className="case-panel text-center my-8" role="status">
           <h3 className="text-xl mb-2">No projects found</h3>

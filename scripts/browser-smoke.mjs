@@ -108,16 +108,31 @@ try {
   await until(() => evaluate(`location.hash === '#projects' && ${activeSection("skills")}`), "Scroll spy did not follow manual scrolling");
   passed++; console.log("PASS Scroll spy follows the visible section without changing the URL");
   await evaluate(`document.getElementById('projects').scrollIntoView({behavior:'instant'})`);
+  const projectToggle = `document.querySelector('button[aria-controls="project-grid"]')`;
+  const featuredTitles = "History of India|PARKLAB 3D|Article Forge|LegalMate|Accident Detection|AI Blog Agent";
+  const firstSixProjects = `[...document.querySelectorAll('#project-grid article h3')].map(title => title.textContent).join('|') === ${JSON.stringify(featuredTitles)}`;
+  await check(`${firstSixProjects} && ${projectToggle}.textContent === 'Show More Projects'`, "Projects starts with the first six in order");
+  await evaluate(`${projectToggle}.focus()`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  const allProjectsShown = `document.querySelectorAll('#project-grid article').length === 15 && ${projectToggle}.getAttribute('aria-expanded') === 'true'`;
+  await until(() => evaluate(allProjectsShown), "Projects did not expand");
+  await check(`${allProjectsShown} && ${projectToggle}.textContent === 'Show Less' && document.activeElement === document.querySelectorAll('#project-grid article')[6] && !!document.querySelector('#project-grid a[href="https://github.com/irkky/Virtual-trial-room"]')`, "Show More Projects reveals the catalog and focuses the first added card for keyboard users");
+  await evaluate(`${projectToggle}.focus(); ${projectToggle}.click()`);
+  await check(`${firstSixProjects} && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Show Less collapses to the original six");
+  await evaluate(`${projectToggle}.click(); [...document.querySelectorAll('#projects button')].find(button => button.textContent.startsWith('GenAI')).click()`);
+  await check(`document.querySelectorAll('#project-grid article').length === 6 && !${projectToggle}`, "Exactly six category matches hide the toggle");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
   await until(() => evaluate(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'History of India|LegalMate'`), "Web Apps filter failed");
   passed++; console.log("PASS Project category filtering");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('3D & IoT')).click()`);
   await check(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'PARKLAB 3D|Relay — ESP32 Virtual Ball Passing'`, "3D & IoT filter shows the two hardware projects");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('All Projects')).click(); document.querySelector('#project-search').focus()`);
-  await check(`document.querySelectorAll('article').length === 15 && Array.from(document.querySelectorAll('article a')).some(link => link.href === 'https://github.com/irkky/Virtual-trial-room')`, "Catalog includes the new GitHub projects");
+  await check(firstSixProjects, "Changing categories resets the project expansion");
   await call("Input.insertText", { text: "LegalMate" });
   await until(() => evaluate(`document.querySelectorAll('article').length === 1 && document.querySelector('article').textContent.includes('LegalMate')`), "Project search failed");
   passed++; console.log("PASS Project text search");
+  await check(`!${projectToggle}`, "Search results under six hide the toggle");
   for (const [width, height] of [[1280,800], [375,600], [320,480]]) {
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await evaluate(`document.querySelector('article').focus(); document.querySelector('article').click()`);
@@ -287,6 +302,16 @@ try {
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await until(() => evaluate(`getComputedStyle(document.querySelector('.logo-loop-track')).animationName === 'none'`), "Reduced-motion Logo Loop did not settle");
   await check(`getComputedStyle(document.querySelector('.logo-loop-set[aria-hidden="true"]')).display === 'none'`, "Reduced motion shows one static set of technology logos");
+  await navigate("/#projects", "Featured Projects");
+  await evaluate(`${projectToggle}.click()`);
+  await check(`(() => {
+    const cards = document.querySelectorAll('#project-grid article');
+    const toggle = ${projectToggle}.getBoundingClientRect();
+    const grid = document.getElementById('project-grid').getBoundingClientRect();
+    return cards.length === 15 && getComputedStyle(cards[6]).opacity === '1' &&
+      Math.abs((toggle.left + toggle.right) - (grid.left + grid.right)) < 2 &&
+      document.documentElement.scrollWidth === document.documentElement.clientWidth;
+  })()`, "Expanded projects fit at 320 px with a centered toggle and reduced motion");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {
