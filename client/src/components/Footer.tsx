@@ -1,83 +1,58 @@
-import { sectionHref } from "@/lib/portfolioSections";
-import { socialLinks } from "@/data/socialLinks";
-import { SectionLink } from "./SectionLink";
+import { useState } from "react";
+import { ArrowUp } from "lucide-react";
+import { clearCardLight, trackCardLight } from "@/lib/cardLighting";
+import FooterClock, { bengaluruYear } from "./FooterClock";
+import SignatureTextPressure from "./SignatureTextPressure";
+import "./Footer.css";
 
-const quickLinks = [
-  { href: sectionHref("home"), label: "Home" },
-  { href: sectionHref("profile"), label: "About" },
-  { href: sectionHref("projects"), label: "Projects" },
-  { href: sectionHref("contact"), label: "Contact" },
-];
-
-const services = [
+const expertise = [
   "AI/ML Solutions",
   "GenAI & Prompt Engineering",
   "Python Development",
   "Deep Learning",
 ];
 
-
 export default function Footer() {
+  const [year, setYear] = useState(() => bengaluruYear(new Date()));
+
   return (
-    <footer className="bg-card border-t py-12">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-8">
-          <div className="md:col-span-2">
-            <h3 className="text-xl font-semibold mb-4 text-foreground">Quote that makes me tick</h3>
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              Just as electricity transformed almost everything 100 years ago, 
-              today I actually have a hard time thinking of an industry that 
-              I don't think AI will transform in the next several years. -- Andrew Ng
-            </p>
-            <div className="flex space-x-4">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-muted-foreground hover:text-primary transition-colors duration-200 hover:scale-110 transform"
-                    aria-label={social.label}
-                  >
-                    <Icon size={20} />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-          
-          <div>
-            <h4 className="font-semibold mb-4 text-foreground">Quick Links</h4>
-            <ul className="space-y-2">
-              {quickLinks.map((link) => (
-                <li key={link.href}>
-                  <SectionLink
-                    href={link.href}
-                    className="text-muted-foreground hover:text-primary transition-colors duration-200"
-                  >
-                    {link.label}
-                  </SectionLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-          
-          <div>
-            <h4 className="font-semibold mb-4 text-foreground">Services</h4>
-            <ul className="space-y-2 text-muted-foreground">
-              {services.map((service) => (
-                <li key={service}>{service}</li>
-              ))}
-            </ul>
-          </div>
+    <footer className="signature-footer" aria-label="Portfolio">
+      <div className="signature-shell" onPointerMove={trackCardLight} onPointerLeave={clearCardLight} onPointerCancel={clearCardLight}>
+        <div className="signature-status-bar">
+          <p className="signature-availability"><span aria-hidden="true" />Open to opportunities</p>
+          <p>Based in India</p>
         </div>
-        
-        <div className="border-t border-border mt-8 pt-8 text-center">
-          <p className="text-muted-foreground">
-            © 2026 Rishabh Kumar Kannaujiya. All rights reserved.
-          </p>
+        <blockquote className="signature-quote">
+          <p>“The future isn't something we predict. It's something we engineer.”</p>
+        </blockquote>
+        <FooterClock onYearChange={setYear} />
+
+        <div className="signature-expertise">
+          <h3>Expertise</h3>
+          <ul>
+            {expertise.map(skill => <li key={skill}>{skill}</li>)}
+          </ul>
+        </div>
+
+        <div className="signature-brand">
+          <p className="signature-brand-meta">Think. Build. Evolve.</p>
+          <SignatureTextPressure />
+        </div>
+
+        <div className="signature-base">
+          <p>© {year} Rishabh Kumar Kannaujiya. All rights reserved.</p>
+          <button
+            className="signature-top"
+            type="button"
+            onClick={event => {
+              if (event.detail === 0) document.getElementById("portfolio-main")?.focus({ preventScroll: true });
+              const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+            }}
+          >
+            Back to Top
+            <span className="signature-top-icon" aria-hidden="true"><ArrowUp size={15} /></span>
+          </button>
         </div>
       </div>
     </footer>

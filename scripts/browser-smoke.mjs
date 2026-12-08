@@ -296,9 +296,11 @@ try {
   await evaluate(`document.querySelector('#mobile-navigation a[href="#profile"]').click()`);
   await until(() => evaluate(`location.hash === '#profile' && !document.querySelector('#mobile-navigation') && ${sectionPosition("profile")}`), "Mobile menu did not scroll and close");
   passed++; console.log("PASS Mobile menu scrolls to sections and closes");
-  await evaluate(`document.querySelector('footer a[href="#contact"]').click()`);
-  await until(() => evaluate(`location.hash === '#contact' && ${sectionPosition("contact")}`), "Footer quick link did not scroll to Contact");
-  passed++; console.log("PASS Footer quick links scroll to their sections");
+  await evaluate(`document.querySelector('button[aria-controls="mobile-navigation"]').click()`);
+  await until(() => evaluate(`!!document.querySelector('#mobile-navigation a[href="#contact"]')`), "Contact was missing from the mobile navigation");
+  await evaluate(`document.querySelector('#mobile-navigation a[href="#contact"]').click()`);
+  await until(() => evaluate(`location.hash === '#contact' && ${sectionPosition("contact")}`), "Mobile navigation did not scroll to Contact");
+  await check(`!document.querySelector('.signature-footer nav') && document.querySelectorAll('.signature-expertise li').length === 4`, "Footer keeps Expertise and removes the link groups");
   await evaluate(`document.querySelector('button[title="Copy Email"]').click()`);
   await until(() => evaluate(`!!document.querySelector('[aria-label="Dismiss notification"]')`), "Contact copy action did not show a toast");
   await check(`!!document.querySelector('button[aria-label="Dismiss notification"]')`, "Contact notification has a named close control");
@@ -451,6 +453,67 @@ try {
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await until(() => evaluate(`document.documentElement.classList.contains('dark')`), "Keyboard activation did not switch back to dark");
   await check(`document.activeElement.getAttribute('aria-label') === 'Switch to light theme'`, "The theme toggle supports keyboard activation and retains focus");
+  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await call("Emulation.setEmulatedMedia", { features: [] });
+  await evaluate(`document.fonts.ready.then(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))`);
+  await check(`(() => {
+    const footer = document.querySelector('.signature-footer').getBoundingClientRect();
+    const shell = document.querySelector('.signature-shell').getBoundingClientRect();
+    const wordmark = document.querySelector('.signature-wordmark').getBoundingClientRect();
+    return footer.height < innerHeight * 0.85 && Math.abs((shell.left + shell.right) - (footer.left + footer.right)) < 2 &&
+      wordmark.width >= shell.width * 0.85 && Math.abs(footer.bottom - innerHeight) < 2;
+  })()`, "The Digital Signature is compact and centered on desktop");
+  const clock = `document.querySelector('.signature-clock-time')`;
+  const displayedTime = await evaluate(`${clock}.dateTime`);
+  await until(() => evaluate(`${clock}.dateTime !== ${JSON.stringify(displayedTime)}`), "The footer clock did not tick");
+  await check(`(() => {
+    const instant = new Date(${clock}.dateTime);
+    const timeZone = 'Asia/Kolkata';
+    const expected = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(instant);
+    const [h, m, s] = expected.split(':').map(Number);
+    const angle = name => parseFloat(document.querySelector('.signature-clock-' + name).style.transform.slice(7));
+    const date = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'long', day: 'numeric', month: 'short' }).format(instant);
+    const year = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric' }).format(instant);
+    return ${clock}.textContent === expected && document.querySelector('.signature-clock-date').textContent === date &&
+      angle('second') === s * 6 && angle('minute') === m * 6 + s / 10 &&
+      Math.abs(angle('hour') - ((h % 12) * 30 + m / 2 + s / 120)) < 0.001 &&
+      document.querySelector('.signature-base').textContent.includes(year);
+  })()`, "The footer clock, calendar, and copyright share Bengaluru time");
+
+  await evaluate(`document.fonts.load('850 96px "Signature Roboto Flex"', 'RISHABH.')`);
+  const wordmarkPoint = await evaluate(`(() => {
+    const rect = document.querySelector('.signature-letter-cell:nth-child(4)').getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })()`);
+  await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...wordmarkPoint });
+  const glyphPressure = `[...document.querySelectorAll('.signature-glyph')].map(glyph => +glyph.style.getPropertyValue('--glyph-pressure'))`;
+  await until(() => evaluate(`Math.max(...${glyphPressure}) > 0.7`), "Text Pressure did not respond to the cursor");
+  await check(`${glyphPressure}[3] > ${glyphPressure}[0] && document.querySelector('.signature-shell').hasAttribute('data-pointer-lit')`, "The wordmark and footer illumination respond to pointer position");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await until(() => evaluate(`Math.max(...${glyphPressure}) === 0`), "The wordmark did not reset for reduced motion");
+  await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
+  const tallMobileFooter = `(() => {
+    const footer = document.querySelector('.signature-footer');
+    return footer.getBoundingClientRect().height < innerHeight * 0.9 &&
+      footer.scrollWidth === footer.clientWidth;
+  })()`;
+  await until(() => evaluate(tallMobileFooter), "The footer did not fit the tall mobile viewport");
+  await check(tallMobileFooter, "The Digital Signature fits a tall mobile screen without forcing full height");
+  await call("Emulation.setDeviceMetricsOverride", { width: 320, height: 540, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`document.querySelector('.signature-brand').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+  const compactFooter = `document.querySelector('.signature-footer').scrollWidth === document.querySelector('.signature-footer').clientWidth &&
+    getComputedStyle(document.querySelector('.signature-shell'), '::before').display === 'none' &&
+    document.querySelector('.signature-clock').scrollWidth === document.querySelector('.signature-clock').clientWidth &&
+    document.querySelector('.signature-clock-zone').textContent.includes('UTC+05:30') &&
+    document.querySelector('.signature-wordmark .sr-only').textContent === 'RISHABH.'`;
+  await until(() => evaluate(compactFooter), "The compact footer did not settle within the viewport");
+  await check(compactFooter, "The footer and split clock fit at 320 px and respect reduced motion");
+  await navigate("/projects/legalmate", "LegalMate");
+  await evaluate(`document.querySelector('.signature-top').scrollIntoView({ block: 'center', behavior: 'instant' }); document.querySelector('.signature-top').focus()`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await until(() => evaluate(`scrollY === 0 && document.activeElement.id === 'portfolio-main'`), "Back to Top did not scroll and return keyboard focus");
+  await check(`location.pathname === '/projects/legalmate'`, "Back to Top stays on the current case study");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {
