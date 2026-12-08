@@ -217,16 +217,22 @@ function renderField(
 }
 
 /** A positioned, decorative canvas for a hero or another relative container. */
-export default function NeuralASCIIBackground() {
+export default function NeuralASCIIBackground({ onFirstPaint }: { onFirstPaint?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const host = canvas?.parentElement;
     const context = canvas?.getContext("2d");
-    if (!canvas || !host || !context) return;
+    if (!canvas || !host || !context) {
+      onFirstPaint?.();
+      return;
+    }
     const mask = createBrainMask();
-    if (!mask) return;
+    if (!mask) {
+      onFirstPaint?.();
+      return;
+    }
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const scheme = window.matchMedia("(prefers-color-scheme: light)");
@@ -239,6 +245,7 @@ export default function NeuralASCIIBackground() {
     let frame = 0;
     let time = 0;
     let lastPaint: number | null = null;
+    let reportPaint = onFirstPaint;
     let pointer: Point | null = null;
     let cursor: (Point & { strength: number }) | null = null;
     let ripple: (Point & { started: number }) | null = null;
@@ -273,6 +280,8 @@ export default function NeuralASCIIBackground() {
           if (cursor.strength === 0) cursor = null;
         }
         renderField(context, scene, time, cursor, ripple, isReduced);
+        reportPaint?.();
+        reportPaint = undefined;
       }
       if (!isReduced) schedule();
     };
@@ -329,7 +338,7 @@ export default function NeuralASCIIBackground() {
       theme.disconnect();
       listeners.abort();
     };
-  }, []);
+  }, [onFirstPaint]);
 
   return (
     <canvas

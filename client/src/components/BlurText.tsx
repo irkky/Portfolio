@@ -7,10 +7,11 @@ interface BlurTextProps {
   text: string;
   className?: string;
   id?: string;
+  paused?: boolean;
   accent?: { text: string; className: string };
 }
 
-export default function BlurText({ as: Heading, text, className, id, accent }: BlurTextProps) {
+export default function BlurText({ as: Heading, text, className, id, accent, paused = false }: BlurTextProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const fullText = accent ? `${text} ${accent.text}` : text;
 
@@ -18,6 +19,8 @@ export default function BlurText({ as: Heading, text, className, id, accent }: B
     const heading = headingRef.current;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (!heading || preference.matches || !("IntersectionObserver" in window)) return;
+    heading.dataset.blurText = "pending";
+    if (paused) return;
 
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting || preference.matches) return;
@@ -31,14 +34,13 @@ export default function BlurText({ as: Heading, text, className, id, accent }: B
       delete heading.dataset.blurText;
     }
 
-    heading.dataset.blurText = "pending";
     observer.observe(heading);
     preference.addEventListener("change", respectPreference);
     return () => {
       observer.disconnect();
       preference.removeEventListener("change", respectPreference);
     };
-  }, []);
+  }, [paused]);
 
   let wordIndex = 0;
   let offset = 0;

@@ -4,6 +4,7 @@ import { Toaster } from "./components/ui/toaster";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { ThemeProvider } from "./components/ui/theme-provider";
 import Layout from "./components/Layout";
+import PortfolioInitialization from "./components/PortfolioInitialization";
 import CaseStudy from "./pages/CaseStudy";
 import Portfolio from "./pages/Portfolio";
 import NotFound from "./pages/not-found";
@@ -26,8 +27,10 @@ function App() {
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
-          <Toaster />
-          <Router />
+          <PortfolioInitialization>
+            <Toaster />
+            <Router />
+          </PortfolioInitialization>
         </TooltipProvider>
       </MotionConfig>
     </ThemeProvider>

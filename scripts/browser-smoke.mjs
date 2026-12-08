@@ -86,6 +86,9 @@ try {
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
   await navigate("/", "Hi, I'm");
+  await until(() => evaluate(`sessionStorage.getItem('portfolio-initialized') === '1' &&
+    !document.querySelector('.initialization-curtain') && !document.documentElement.classList.contains('portfolio-initializing') &&
+    !document.querySelector('main').closest('[inert]')`), "The first-visit initialization did not release the homepage");
   await check(`matchMedia('(prefers-color-scheme: light)').matches &&
     localStorage.getItem('theme') === null &&
     document.documentElement.classList.contains('dark') &&

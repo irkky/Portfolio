@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { motion, useReducedMotion } from "framer-motion";
 import BlurText from "@/components/BlurText";
 import NeuralASCIIBackground from "@/components/NeuralASCIIBackground";
+import { usePortfolioInitialization } from "@/components/PortfolioInitialization";
 import "./Home.css";
 
 function HeroCta({ children }: { children: ReactNode }) {
@@ -34,12 +35,14 @@ function HeroCta({ children }: { children: ReactNode }) {
 
 export default function Home() {
   const reducedMotion = useReducedMotion();
+  const { pending, onHeroPaint } = usePortfolioInitialization();
+  const heroContent = pending && !reducedMotion ? { opacity: 0, y: 12 } : { opacity: 1, y: 0 };
 
   return (
     <div>
       {/* Hero Section */}
       <section className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
-        <NeuralASCIIBackground />
+        <NeuralASCIIBackground onFirstPaint={onHeroPaint} />
         <div aria-hidden="true" className="hero-ascii-veil pointer-events-none absolute inset-0" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-3xl mx-auto">
@@ -47,12 +50,13 @@ export default function Home() {
               as="h1"
               className="text-4xl sm:text-5xl lg:text-7xl font-bold text-foreground mb-6"
               text="Hi, I'm"
+              paused={pending}
               accent={{ text: "Rishabh Kumar Kannaujiya", className: "text-primary" }}
             />
             <motion.h2
               className="text-xl sm:text-2xl lg:text-3xl text-muted-foreground mb-8 font-light"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={heroContent}
               transition={{ duration: 0.32, delay: 0.12 }}
             >
               AI/ML Developer
@@ -60,7 +64,7 @@ export default function Home() {
             <motion.p
               className="text-lg text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={heroContent}
               transition={{ duration: 0.32, delay: 0.18 }}
             >
               Building AI-powered experiences that bridge the gap between innovation
@@ -70,7 +74,7 @@ export default function Home() {
             <motion.div
               className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center items-center"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={heroContent}
               transition={{ duration: 0.32, delay: 0.24 }}
             >
               <HeroCta>

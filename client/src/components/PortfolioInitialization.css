@@ -1,0 +1,109 @@
+html.portfolio-initializing {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.initialization-curtain {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% 41%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 58%),
+    var(--background);
+  color: var(--foreground);
+  touch-action: none;
+}
+
+.initialization-curtain::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-position: center;
+  background-size: 2.5rem 2.5rem;
+  mask-image: radial-gradient(ellipse at center, black 18%, transparent 72%);
+  opacity: 0.32;
+  content: "";
+  pointer-events: none;
+}
+
+.initialization-curtain[data-released] { pointer-events: none; }
+
+.initialization-content {
+  width: min(100%, 22rem);
+  text-align: center;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+.initialization-logo {
+  display: grid;
+  justify-items: center;
+  margin-bottom: clamp(1.55rem, 5vh, 2.65rem);
+}
+
+.initialization-wordmark {
+  width: clamp(8.25rem, 27vw, 13.5rem);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--primary) 24%, transparent));
+}
+
+.initialization-status {
+  min-height: 2.75em;
+  margin-bottom: 0.7rem;
+  font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.initialization-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+  color: var(--muted-foreground);
+  font-size: 0.65rem;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-variant-numeric: tabular-nums;
+}
+
+.initialization-labels span:last-child { color: var(--primary); }
+
+.initialization-track {
+  position: relative;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.initialization-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 55%, transparent);
+  transform-origin: left;
+}
+
+.initialization-skip {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.initialization-skip:hover,
+.initialization-skip:focus-visible { color: var(--foreground); }
