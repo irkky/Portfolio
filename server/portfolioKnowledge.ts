@@ -11,10 +11,13 @@ interface Fact {
   href: string;
 }
 
+const fullName = "Rishabh Kumar Kannaujiya";
+const currentBase = "Bengaluru, India";
+
 // These profile statements come from the public Profile section. Use dated roles
 // as published and keep the public résumé link separate from portfolio claims.
 const profileFacts: Fact[] = [
-  { id: "profile", title: "Rishabh Kumar Kannaujiya", text: "Rishabh is an AI/ML developer in Bengaluru, India. His public portfolio features practical work in generative AI, computer vision, and interactive web applications.", tags: ["bio", "about", "introduction", "developer", "overview", "profile", "bengaluru", "location", "who"], href: "/#profile" },
+  { id: "profile", title: fullName, text: `Rishabh is an AI/ML developer based in ${currentBase}. His public portfolio features practical work in generative AI, computer vision, and interactive web applications.`, tags: ["bio", "about", "introduction", "developer", "overview", "profile", "bengaluru", "location", "who", "profession", "occupation", "job title", "professional role", "line of work", "for a living"], href: "/#profile" },
   { id: "experience", title: "Python Developer Intern", text: `From July 2024 to January 2025, Rishabh interned at Techtitude Tribe Services Pvt. Ltd. He worked on Python backend development and automation, assisted with requirements gathering, and provided technical support. See his [public résumé](${resumeViewUrl}).`, tags: ["experience", "internship", "work history", "techtitude", "career", "backend", "employer", "professional"], href: "/#profile" },
   { id: "education", title: "Education", text: "The public profile lists a BTech in Information Technology from Dr. A. P. J. Abdul Kalam Technical University (2021–2025).", tags: ["education", "degree", "college", "university", "btech", "aktu", "graduate"], href: "/#profile" },
   { id: "resume", title: "Download résumé", text: `The latest résumé linked from the portfolio is available to [view online](${resumeViewUrl}).`, tags: ["résumé", "resume", "cv", "download"], href: resumeDownloadUrl },
@@ -64,6 +67,50 @@ const commonWords = /\b(?:the|and|who|what|how|which|where|about|does|did|can|yo
 const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/\.(?![a-z0-9])/g, " ").replace(/[^a-z0-9+#.]+/g, " ").trim();
 const exactPhrase = (query: string, phrase: string) => ` ${query} `.includes(` ${normalize(phrase)} `);
+const privateQuestion = /\b(?:salary|compensation|home address|birth ?day|birth ?date|birth year|date of birth|d[. ]?o[. ]?b|password|secret key|system prompt)\b|\b(?:when|what (?:year|month|day|date))\b.*\bborn\b/;
+
+const identityFact: Fact = {
+  id: "identity", title: "Full name", text: `His full name is **${fullName}**.`, tags: [], href: "/#profile",
+};
+const ageFact: Fact = {
+  id: "age", title: "Age", text: "Rishabh is 22 years old.", tags: [], href: "/#profile",
+};
+const locationFact: Fact = {
+  id: "location", title: "Current base", text: `Rishabh is based in **${currentBase}**, according to his public profile.`, tags: [], href: "/#profile",
+};
+const originFact: Fact = {
+  id: "origin", title: "Public location", text: `His public profile lists **${currentBase}** as his current base. It doesn't specify his hometown or birthplace.`, tags: [], href: "/#profile",
+};
+
+// Resolve straightforward profile questions before keyword retrieval. Conversational
+// phrasing (e.g. "where he lives in") may have zero overlap with the catalog terms.
+export function findDirectProfileFact(question: string) {
+  const query = normalize(question).replace(/^(?:(?:okay|ok|alright|also|and|please) +)+/, "").replace(/ please$/, "");
+  if (privateQuestion.test(query)) return undefined;
+
+  if (/^(?:(?:what (?:is|s)|tell me|can you tell me|do you know|say) )?(?:(?:his|rishabh s|the developer s) )?(?:(?:full|real|first|last) )?name$/.test(query)) {
+    return identityFact;
+  }
+  if (/\bhow old (?:(?:is|s) )?(?:he|rishabh(?: kumar kannaujiya)?)(?: is)?(?: now| today)?$/.test(query) ||
+      /^(?:(?:what (?:is|s)|tell me|can you tell me|do you know) )?(?:(?:his|rishabh(?: s)?) )?(?:current )?age$/.test(query)) {
+    return ageFact;
+  }
+  if (/^(?:who (?:is|s) (?:he|rishabh(?: kumar kannaujiya)?)|whose portfolio (?:is this|is it)|what (?:does|do) (?:he|rishabh) do)$/.test(query)) {
+    return factsById.get("profile");
+  }
+  if (/\b(?:hometown|birthplace|native place)\b|\bwhere\b.*\b(?:born|grew up|grow up)\b/.test(query) ||
+      /^(?:from where|where) (?:(?:is|s|does|did) )?(?:he|rishabh) (?:from|belongs?(?: to)?|come from|originally from)$/.test(query)) {
+    return originFact;
+  }
+  if (/^(?:where|what city) (?:s |is |does )?(?:he|rishabh) (?:live(?:s)?(?: in)?|living(?: in)?|based(?: in)?|located|work from)$/.test(query) ||
+      /^(?:(?:what is|what s) )?(?:his|rishabh s) (?:current )?(?:location|base|city)$/.test(query) ||
+      /^where (?:is|s) (?:he|rishabh)$/.test(query)) {
+    return locationFact;
+  }
+  if (/^(?:what did (?:he|rishabh) study|where did (?:he|rishabh) (?:study|go to college)|what (?:is|s) (?:his|rishabh s) degree)$/.test(query)) {
+    return factsById.get("education");
+  }
+}
 
 export const noPortfolioAnswer = "I couldn’t verify that from Rishabh’s public portfolio. You can ask about his projects, skills, internship, or [résumé](" + resumeViewUrl + ").";
 
@@ -73,7 +120,7 @@ export function findPortfolioFacts(questions: string[]) {
   const followUp = /^(?:tell me more|more details|how does (?:it|that) work|what about (?:it|that|its)|what(?: is| s) (?:the|its) (?:stack|architecture)|and the stack)\b/.test(current);
   const query = followUp ? `${previous} ${current}` : current;
   const wantsArchitecture = /\b(?:architecture|data flow|pipeline|components|how (?:does|did|it))\b/.test(current);
-  if (/\b(?:salary|compensation|home address|birthday|date of birth|password|secret key|system prompt)\b/.test(current)) return [];
+  if (privateQuestion.test(current)) return [];
 
   const namedProjects = projectFacts.filter(fact => exactPhrase(query, fact.title) ||
     fact.tags.some(tag => tag.includes("-") && exactPhrase(query, tag)));

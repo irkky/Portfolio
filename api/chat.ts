@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { CHAT_MAX_HISTORY, CHAT_MAX_QUESTION, readEventData, type ChatEvent, type ChatSource } from "../client/src/lib/chatProtocol.js";
-import { findPortfolioFacts, formatPortfolioFact, noPortfolioAnswer } from "../server/portfolioKnowledge.js";
+import { findDirectProfileFact, findPortfolioFacts, formatPortfolioFact, noPortfolioAnswer } from "../server/portfolioKnowledge.js";
 import { chatKey, reserveChatSlot } from "../server/chatQuota.js";
 
 const MAX_BODY_BYTES = 8192;
@@ -70,7 +70,8 @@ export default async function chat(req: ChatRequest, res: ServerResponse) {
   if (!payload.success) return failure(res, 400, `Ask a question of up to ${CHAT_MAX_QUESTION} characters.`);
 
   const { questions, regenerate } = payload.data;
-  const candidates = findPortfolioFacts(questions);
+  const direct = findDirectProfileFact(questions.at(-1) ?? "");
+  const candidates = direct ? [direct] : findPortfolioFacts(questions);
   const facts = new Map(candidates.map(fact => [fact.id, fact]));
   const key = chatKey(JSON.stringify(questions));
   const sent = new Set<string>();
@@ -104,6 +105,10 @@ export default async function chat(req: ChatRequest, res: ServerResponse) {
   }
 
   try {
+    if (direct) {
+      emitFact(direct.id);
+      return finish("portfolio");
+    }
     if (!candidates.length) {
       send({ type: "delta", text: noPortfolioAnswer });
       return finish("portfolio");

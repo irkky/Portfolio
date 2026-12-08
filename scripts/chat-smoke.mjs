@@ -51,8 +51,35 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     const faq = await ask(["What did Rishabh do during his internship?"]);
     assert.equal(faq.source, "faq");
     assert.match(faq.answer, /Techtitude Tribe/);
+    for (const question of ["What is his profession?", "What's his occupation?", "What does he do for a living?"]) {
+      const result = await ask([question]);
+      assert.equal(result.source, "faq", question);
+      assert.match(result.answer, /Rishabh is an AI\/ML developer/, question);
+    }
     assert.match((await ask(["Can I download the CV?"])).answer, /drive\.google\.com/);
     assert.match((await ask(["What is his salary?"])).answer, /couldn’t verify/);
+    for (const [question, expected] of [
+      ["what is his name?", /Rishabh Kumar Kannaujiya/],
+      ["How old is he?", /Rishabh is 22 years old\./],
+      ["What's Rishabh's age?", /Rishabh is 22 years old\./],
+      ["What’s Rishabh’s full name?", /Rishabh Kumar Kannaujiya/],
+      ["where he lives in?", /Bengaluru, India/],
+      ["Where does he live?", /Bengaluru, India/],
+      ["okay from where he belongs to?", /Bengaluru, India.*doesn't specify his hometown/],
+      ["Where was he born?", /doesn't specify his hometown or birthplace/],
+      ["What did he study?", /Information Technology/],
+    ]) {
+      const answer = await ask([question]);
+      assert.equal(answer.source, "portfolio", question);
+      assert.match(answer.answer, expected, question);
+      assert.match(answer.answer, /\/#profile/, question);
+    }
+    assert.match((await ask(["What is his home address?"])).answer, /couldn’t verify/);
+    for (const question of ["What is his birth date?", "What's his D.O.B.?", "When was he born?"]) {
+      const { answer } = await ask(["How old is he?", question]);
+      assert.match(answer, /couldn’t verify/, question);
+      assert.doesNotMatch(answer, /22 years old/, question);
+    }
 
     process.env.GROQ_API_KEY = "mock-key";
     let calls = 0;
@@ -78,6 +105,10 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
         },
       }));
     };
+    assert.equal((await ask(["What's his name?"])).source, "portfolio");
+    assert.match((await ask(["How old is Rishabh?"])).answer, /Rishabh is 22 years old\./);
+    assert.equal((await ask(["Tell me about LegalMate", "Where's he based?"])).source, "portfolio");
+    assert.equal(calls, 0, "Basic profile answers must not use Groq, even with a configured key");
     const first = await ask(["How does LegalMate work?"]);
     assert.equal(first.source, "live");
     assert.match(first.answer, /\/projects\/legalmate/);
@@ -87,10 +118,13 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     assert.equal((await ask(["How does LegalMate work?"], true)).source, "live");
     const followUp = await ask(["LegalMate", "How does it work?"]);
     assert.match(followUp.answer, /LegalMate architecture/);
+    const profession = await ask(["What is his profession?"]);
+    assert.equal(profession.source, "live");
+    assert.match(profession.answer, /Rishabh is an AI\/ML developer/);
     upstreamLimited = true;
     assert.equal((await ask(["Tell me about Article Forge"])).source, "faq");
     assert.equal((await ask(["Tell me about PARKLAB 3D"])).source, "faq");
-    assert.equal(calls, 4);
+    assert.equal(calls, 5);
     for (let count = 0; count < 5; count++) assert.equal(await reserveChatSlot("isolated-test-visitor", AbortSignal.timeout(1000)), true);
     assert.equal(await reserveChatSlot("isolated-test-visitor", AbortSignal.timeout(1000)), false);
   } finally {

@@ -14,7 +14,10 @@ const suggestedQuestions = [
   { label: "Get the résumé", question: "Where can I download Rishabh’s résumé?", icon: FileText },
 ];
 const sourceLabels: Record<ChatSource, string> = {
-  live: "Portfolio sources", cached: "Portfolio sources · recent answer", portfolio: "Portfolio sources", faq: "Portfolio FAQ",
+  live: "Portfolio facts selected by Groq",
+  cached: "Cached Groq selection",
+  portfolio: "Portfolio lookup",
+  faq: "Portfolio fallback",
 };
 
 type Stage = "thinking" | "responding" | "done" | "stopped" | "error";
@@ -168,7 +171,7 @@ export default function PortfolioAssistant() {
       if (!source || !answer) throw new Error("The response was interrupted.");
       if (generation.current !== running) return;
       updateTurn(id, turn => ({ ...turn, stage: "done", source }));
-      setAnnouncement(source === "faq" ? "Portfolio FAQ response ready." : "Portfolio response ready.");
+      setAnnouncement(`Response ready. ${sourceLabels[source]}.`);
     } catch {
       if (generation.current !== running) return;
       updateTurn(id, turn => ({ ...turn, stage: "error" }));
