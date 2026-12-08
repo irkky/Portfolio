@@ -139,6 +139,67 @@ try {
     await until(() => evaluate(`document.querySelector('main h1')?.textContent === ${JSON.stringify(title)} && document.querySelector('main header img')?.naturalWidth > 0`), `Case study or screenshot missing: ${slug}`);
     await check(`document.documentElement.scrollWidth === document.documentElement.clientWidth`, `Case study fits 320 px: ${slug}`);
   }
+  await check(`!document.querySelector('.react-flow') && !performance.getEntriesByType('resource').some(entry => /SystemArchitecture.+\\.js$/.test(entry.name))`, "React Flow stays unloaded above the architecture section");
+  await call("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const openDiagram = async () => {
+    await evaluate(`document.getElementById('architecture-title').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await until(() => evaluate(`document.querySelectorAll('.architecture-node').length >= 5 && !!document.querySelector('.react-flow__edge-path')`), "Architecture canvas or connections did not load");
+  };
+  await openDiagram();
+  await check(`(() => {
+    const canvas = document.querySelector('.architecture-canvas').getBoundingClientRect();
+    const controls = document.querySelector('.react-flow__controls').getBoundingClientRect();
+    return getComputedStyle(document.querySelector('.react-flow__pane')).touchAction === 'pan-y' &&
+      [...document.querySelectorAll('.architecture-node')].every(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.left >= canvas.left && rect.right <= canvas.right && rect.top >= canvas.top && rect.bottom <= controls.top;
+      });
+  })()`, "Architecture nodes fit at 320 px and allow vertical touch scrolling");
+  await call("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await call("Emulation.setFocusEmulationEnabled", { enabled: true });
+  for (const [slug, title, node] of [
+    ["legalmate", "LegalMate", "Generate summary"],
+    ["accident-detection", "Accident Detection", "Alert decision"],
+    ["ai-blog-agent", "AI Blog Agent", "Evaluate article"],
+    ["india-through-time", "History of India", "Chapter readers"],
+    ["parklab-3d", "PARKLAB 3D", "Joystick"],
+    ["article-forge", "Article Forge", "Public article API"],
+  ]) {
+    await navigate(`/projects/${slug}`, title);
+    await openDiagram();
+    await until(() => evaluate(`(() => {
+      const button = [...document.querySelectorAll('.architecture-node')].find(button => button.querySelector('strong').textContent === ${JSON.stringify(node)});
+      button.focus();
+      return document.activeElement === button;
+    })()`), `Architecture node could not be focused: ${slug}`);
+    await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    const diagramSelected = `document.querySelector('.architecture-detail h3').textContent === ${JSON.stringify(node)} &&
+      document.querySelector('.architecture-node[aria-pressed="true"] strong').textContent === ${JSON.stringify(node)} &&
+      !!document.querySelector('.architecture-detail a[href^="https://github.com/irkky/"]') &&
+      !!document.querySelector('.react-flow__edge.animated path[marker-end]')`;
+    await until(() => evaluate(diagramSelected), `Keyboard selection did not update the inspector and arrows: ${slug}`);
+    await check(diagramSelected, `Case study has interactive, sourced architecture: ${slug}`);
+  }
+  const clickedNode = await evaluate(`(() => {
+    const button = document.querySelector('.architecture-node');
+    button.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  })()`);
+  await call("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", clickCount: 1, ...clickedNode });
+  await call("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", clickCount: 1, ...clickedNode });
+  await until(() => evaluate(`document.querySelector('.architecture-detail h3').textContent === 'Editorial studio'`), "Clicking the node did not update the inspector");
+  await evaluate(`window.architectureFit = getComputedStyle(document.querySelector('.react-flow__viewport')).transform; document.querySelector('.react-flow__controls-zoomin').click()`);
+  await until(() => evaluate(`window.architectureFit !== getComputedStyle(document.querySelector('.react-flow__viewport')).transform`), "Zoom control did not change the view");
+  await evaluate(`document.querySelector('.react-flow__controls-fitview').click()`);
+  await until(() => evaluate(`window.architectureFit === getComputedStyle(document.querySelector('.react-flow__viewport')).transform`), "Fit control did not restore the view");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await navigate("/projects/article-forge", "Article Forge");
+  await openDiagram();
+  await check(`!document.querySelector('.react-flow__edge.animated') && !!document.querySelector('.react-flow__edge-path[marker-end]')`, "Reduced motion keeps the architecture arrows static");
+  await call("Emulation.setEmulatedMedia", { features: [] });
   await evaluate(`document.querySelector('main a[href="/#projects"]').click()`);
   await until(() => evaluate(`location.pathname === '/' && location.hash === '#projects' && ${sectionPosition("projects")}`), "Case study could not return to the Projects section");
   passed++; console.log("PASS Case studies link back to the Projects section");

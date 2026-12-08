@@ -1,0 +1,168 @@
+.architecture-explorer {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+
+.architecture-toolbar {
+  padding: 0.9rem 1.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.architecture-canvas {
+  --architecture-arrow: color-mix(in srgb, var(--primary) 72%, var(--muted-foreground));
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--architecture-arrow);
+  --xy-edge-stroke-width: 1.65;
+  --xy-background-pattern-color: color-mix(in srgb, var(--muted-foreground) 26%, transparent);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--primary);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: var(--card);
+  height: 340px;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%), var(--background);
+  border-block: 1px solid var(--border);
+}
+
+.architecture-canvas .react-flow__handle {
+  width: 6px;
+  height: 6px;
+  border-color: var(--card);
+  background: var(--architecture-arrow);
+  pointer-events: none;
+}
+
+.architecture-canvas .react-flow__edge.animated .react-flow__edge-path {
+  animation-duration: 1.8s;
+  animation-iteration-count: 2;
+}
+
+.architecture-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+}
+
+.architecture-canvas .react-flow__controls-button {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+}
+
+.architecture-canvas .react-flow__controls-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+
+.architecture-canvas .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+.architecture-node {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: 174px;
+  min-height: 64px;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.architecture-node[data-related="true"] {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+.architecture-node[aria-pressed="true"], .architecture-node:hover, .architecture-node:focus-visible {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+.architecture-node[aria-pressed="true"] {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.architecture-node:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.architecture-node strong, .architecture-node small, .architecture-connections strong, .architecture-connections small {
+  display: block;
+  line-height: 1.32;
+}
+
+.architecture-node strong { font-size: 0.84rem; }
+.architecture-node small { margin-top: 0.14rem; color: var(--muted-foreground); font-size: 0.69rem; }
+
+.architecture-icon {
+  --architecture-accent: var(--primary);
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--architecture-accent) 16%, var(--card));
+  color: var(--architecture-accent);
+}
+
+[data-role="model"] .architecture-icon, .architecture-icon[data-role="model"] {
+  --architecture-accent: color-mix(in srgb, var(--primary) 65%, #a855f7);
+}
+
+[data-role="data"] .architecture-icon, .architecture-icon[data-role="data"],
+[data-role="hardware"] .architecture-icon, .architecture-icon[data-role="hardware"] {
+  --architecture-accent: color-mix(in srgb, var(--primary) 62%, #06b6a4);
+}
+
+.architecture-inspector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+}
+
+.architecture-detail, .architecture-connections { padding: clamp(1rem, 3vw, 1.5rem); }
+.architecture-detail-heading { display: flex; gap: 0.7rem; align-items: center; }
+.architecture-detail-heading .architecture-icon { width: 40px; height: 40px; }
+.architecture-detail h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.architecture-detail-heading p { font-size: 0.77rem; color: var(--primary); }
+.architecture-description { color: var(--muted-foreground); font-size: 0.875rem; margin-block: 0.8rem; }
+.architecture-detail a { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--primary); font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; }
+
+.architecture-connections { border-inline-start: 1px solid var(--border); }
+.architecture-connections h4 { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.65rem; }
+.architecture-connections ul { display: grid; gap: 0.65rem; }
+.architecture-connections li { display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; }
+.architecture-connections li svg { flex-shrink: 0; color: var(--primary); }
+.architecture-connections small { color: var(--muted-foreground); font-size: 0.75rem; margin-top: 0.12rem; }
+
+@media (max-width: 767px) {
+  .architecture-node { width: 128px; gap: 0.35rem; padding-inline: 0.4rem; }
+  .architecture-node .architecture-icon { width: 22px; height: 26px; }
+  .architecture-node .architecture-icon svg { width: 14px; }
+  .architecture-node strong { font-size: 0.78rem; }
+  .architecture-node small { font-size: 0.65rem; }
+  .architecture-inspector { grid-template-columns: minmax(0, 1fr); }
+  .architecture-connections { border-inline-start: 0; border-top: 1px solid var(--border); }
+}
+
+@media (pointer: coarse) {
+  .architecture-canvas .react-flow__pane { touch-action: pan-y; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .architecture-node { transition: none; }
+  .architecture-canvas .react-flow__edge.animated .react-flow__edge-path { animation: none; }
+}

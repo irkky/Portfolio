@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, ArrowUpRight, Play } from "lucide-react";
 import PageTransition from "@/components/PageTransition";
@@ -7,6 +7,70 @@ import { sectionHref } from "@/lib/portfolioSections";
 import BlurText from "@/components/BlurText";
 import ProjectArtwork from "@/components/ProjectArtwork";
 import { projects } from "@/data/projects";
+import { projectArchitectures } from "@/data/projectArchitectures";
+
+const SystemArchitecture = lazy(() => import("@/components/SystemArchitecture"));
+
+class ArchitectureBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return <p className="case-panel text-sm text-muted-foreground" role="status">The interactive diagram could not load. See the workflow summary below.</p>;
+    return this.props.children;
+  }
+}
+
+function ProjectArchitectureSection({ slug, title, repository, steps }: {
+  slug: string;
+  title: string;
+  repository?: string;
+  steps: string[];
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const architecture = repository ? projectArchitectures[slug] : undefined;
+
+  useEffect(() => {
+    if (!sectionRef.current || !architecture) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "160px" });
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, [architecture]);
+
+  const placeholder = <div className="case-panel min-h-[400px] grid place-items-center text-sm text-muted-foreground" role="status">Loading the architecture diagram…</div>;
+
+  return (
+    <section ref={sectionRef} className="mb-12 sm:mb-16" aria-labelledby="architecture-title">
+      <BlurText as="h2" id="architecture-title" className="text-3xl mb-7" text="System architecture" />
+      {architecture && repository && (
+        <ArchitectureBoundary>
+          {nearViewport ? (
+            <Suspense fallback={placeholder}>
+              <SystemArchitecture architecture={architecture} title={title} repository={repository} />
+            </Suspense>
+          ) : <div className="min-h-[400px] rounded-2xl border border-border bg-card" aria-hidden="true" />}
+        </ArchitectureBoundary>
+      )}
+      <details className="mt-4" open={architecture ? undefined : true}>
+        <summary className="w-fit cursor-pointer rounded text-sm text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Workflow summary</summary>
+        <ol className="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{steps.map((step, index) => <li key={step} className="case-panel"><span className="text-primary text-sm block mb-5">0{index + 1}</span><p className="font-medium">{step}</p></li>)}</ol>
+      </details>
+    </section>
+  );
+}
 
 // Project descriptions are grounded in the linked public repositories.
 // Tradeoffs and takeaways explain the documented design; they are not personal quotes.
@@ -138,12 +202,7 @@ export default function CaseStudy() {
         <section className="case-panel"><p className="case-label mb-4">The implementation</p><h2 className="text-2xl mb-4">How the project approaches it</h2><p className="text-muted-foreground">{study.approach}</p></section>
       </div>
 
-      <section className="mb-12 sm:mb-16" aria-labelledby="architecture-title">
-        <p className="case-label mb-3">Architecture</p>
-        <BlurText as="h2" id="architecture-title" className="text-3xl mb-7" text="A look at the workflow" />
-        <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{study.steps.map((step, index) => <li key={step} className="case-panel"><span className="text-primary text-sm block mb-5">0{index + 1}</span><p className="font-medium">{step}</p></li>)}</ol>
-        <p className="text-xs text-muted-foreground mt-4">Simplified workflow based on the project documentation.</p>
-      </section>
+      <ProjectArchitectureSection key={params?.slug} slug={params?.slug || ""} title={project.title} repository={project.githubUrl} steps={study.steps} />
 
       {project.id === 1 && <section className="mb-12"><p className="case-label mb-3">Inside the application</p><BlurText as="h2" className="text-3xl mb-6" text="The document upload experience" /><figure className="rounded-2xl border border-border overflow-hidden"><a href="/project-media/legalmate-home.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full LegalMate screenshot"><img src="/project-media/legalmate-home.webp" alt="LegalMate public interface with document upload and risk detection, entity recognition, and summary features" width={1440} height={960} loading="lazy" className="w-full" /></a><figcaption className="p-4 text-sm text-muted-foreground bg-card">Public frontend captured on 9 October 2026. No analysis result is simulated.</figcaption></figure></section>}
 
