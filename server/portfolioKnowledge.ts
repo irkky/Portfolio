@@ -2,6 +2,7 @@ import { projects } from "../client/src/data/projects.js";
 import { technologies } from "../client/src/data/skills.js";
 import { projectArchitectures } from "../client/src/data/projectArchitectures.js";
 import { resumeDownloadUrl, resumeViewUrl } from "../client/src/lib/resume.js";
+import { contactSocialLinks } from "../client/src/data/socialLinks.js";
 
 interface Fact {
   id: string;
@@ -135,11 +136,44 @@ export function portfolioOverview() {
 
 export function conversationalReply(question: string) {
   const query = normalize(question);
+  if (/^(?:(?:i m|i am) (?:just )?bored|(?:i (?:just )?want to )?(?:(?:do )?time ?pass|pass the time|kill (?:some )?time|hang out|chat)(?: here)?)$/.test(query)) {
+    return "We can chat! Want a quick look at one of Rishabh’s projects, or is there something you’d like to ask?";
+  }
   if (/^(?:(?:hi|hey|hello)(?: there| rishabh ai| rishabh\.ai)? )?(?:how are you(?: doing)?|how s it going)$/.test(query)) {
     return "Doing well, thanks for asking! What would you like to know about Rishabh?";
   }
   if (/^(?:hi|hey|hello|namaste|good morning|good afternoon|good evening)(?: there| rishabh ai| rishabh\.ai)?$/.test(query)) {
     return "Hi! I’m RISHABH.AI. Ask me about Rishabh’s projects, skills, or experience.";
+  }
+}
+
+export function findPortfolioLinks(question: string) {
+  const query = normalize(question);
+  const wantsLink = /\b(?:link|url|website|profile|account|where can i find)\b/.test(query);
+  const wantsRepo = /\b(?:repo|repository|source code|github)\b/.test(query);
+  const wantsDemo = /\b(?:demo|live site|live link|play)\b/.test(query);
+  const project = projects.find(item => exactPhrase(query, item.title) ||
+    (item.slug && exactPhrase(query, item.slug)));
+  if (project && (wantsLink || wantsRepo || wantsDemo)) {
+    const href = wantsDemo ? project.demoUrl : wantsRepo ? project.githubUrl :
+      project.slug ? "/projects/" + project.slug : project.demoUrl ?? project.githubUrl;
+    if (href) {
+      const label = wantsDemo ? "live demo" : wantsRepo ? "source code" : "project";
+      return "Here’s the " + label + " for [" + project.title + "](" + href + ").";
+    }
+    return "I couldn’t find that link for " + project.title + " in the portfolio.";
+  }
+
+  const profiles = contactSocialLinks.filter(({ label }) => label === "X (Twitter)"
+    ? exactPhrase(query, "twitter") || query === "x" || /\bx (?:profile|account|link)\b/.test(query)
+    : exactPhrase(query, label));
+  if (profiles.length && (wantsLink || query === normalize(profiles[0].label) || query === "x" || query === "twitter")) {
+    const links = profiles.map(({ label, href }) => "[" + label + "](" + href + ")");
+    return "You can find Rishabh on " + new Intl.ListFormat("en").format(links) + ".";
+  }
+  if (/\b(?:social links|social profiles|social accounts|social media)\b/.test(query)) {
+    const links = contactSocialLinks.map(({ label, href }) => "- [" + label + "](" + href + ")");
+    return "Here are Rishabh’s public profiles.\n\n" + links.join("\n");
   }
 }
 

@@ -5,6 +5,17 @@ import { test } from "node:test";
 import chat from "../api/chat.ts";
 import { readEventData } from "../client/src/lib/chatProtocol.ts";
 import { reserveChatSlot } from "../server/chatQuota.ts";
+import { conversationalReply, findPortfolioLinks } from "../server/portfolioKnowledge.ts";
+
+test("casual chat stays relevant and link questions use the portfolio’s public URLs", () => {
+  assert.match(conversationalReply("i just want to do time pass here"), /We can chat/);
+  assert.equal(conversationalReply("What is his LeetCode profile?"), undefined);
+  assert.match(findPortfolioLinks("What is his LeetCode profile?"), /\[LeetCode\]\(https:\/\/leetcode\.com\/irkky\/\)/);
+  assert.match(findPortfolioLinks("Share his social links"), /https:\/\/www\.credly\.com\//);
+  assert.match(findPortfolioLinks("GitHub repo for Article Forge"), /https:\/\/github\.com\/irkky\/AI-Article-Forge/);
+  assert.match(findPortfolioLinks("Live demo for Article Forge"), /https:\/\/ai-article-forge\.vercel\.app\//);
+  assert.equal(findPortfolioLinks("How does LegalMate work?"), undefined);
+});
 
 test("Vercel maps the public chat URL to the function before the SPA fallback", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));

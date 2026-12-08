@@ -1,10 +1,10 @@
-import { Mail, Phone, MapPin, Linkedin, Github, Twitter, Instagram, Copy } from "lucide-react";
+import { Mail, Phone, MapPin, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
-import { SiCredly, SiLeetcode, SiKaggle } from "react-icons/si";
+import { contactSocialLinks } from "@/data/socialLinks";
 
 const contactInfo = [
   {
@@ -22,16 +22,6 @@ const contactInfo = [
     title: "Location",
     value: "Bengaluru, India",
   },
-];
-
-const socialLinks = [
-  { icon: Linkedin, href: "https://www.linkedin.com/in/rishabh-kr-kannaujiya/", color: "bg-blue-600 hover:bg-blue-700", label: "LinkedIn" },
-  { icon: Github, href: "https://github.com/irkky", color: "bg-slate-800 hover:bg-slate-900", label: "GitHub" },
-  { icon: SiCredly, href: "https://www.credly.com/users/rishabh-kumar-kannaujiya", color: "bg-red-600 hover:bg-red-700", label: "Credly" },
-  { icon: Twitter, href: "https://x.com/i_rkky", color: "bg-blue-400 hover:bg-blue-500", label: "X (Twitter)" },
-  { icon: Instagram, href: "https://www.instagram.com/i_rkky/", color: "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700", label: "Instagram" },
-  { icon: SiLeetcode, href: "https://leetcode.com/irkky/", color: "bg-yellow-500 hover:bg-yellow-600", label: "LeetCode" },
-  { icon: SiKaggle, href: "https://www.kaggle.com/rishabhkannaujiya", color: "bg-sky-500 hover:bg-sky-600", label: "Kaggle" },
 ];
 
 export default function Contact() {
@@ -127,7 +117,7 @@ export default function Contact() {
                 <div>
                   <h4 className="text-lg font-semibold text-foreground mb-3">My Digital Footprint</h4>
                   <div className="flex flex-wrap gap-3">
-                    {socialLinks.map((s, i) => {
+                    {contactSocialLinks.map((s, i) => {
                       const Icon = s.icon;
                       return (
                         <motion.a
