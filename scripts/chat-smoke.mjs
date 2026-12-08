@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import chat from "../api/chat.ts";
 import { readEventData } from "../client/src/lib/chatProtocol.ts";
 import { reserveChatSlot } from "../server/chatQuota.ts";
+
+test("Vercel maps the public chat URL to the function before the SPA fallback", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  const firstMatch = path => config.routes.find(route => route.src && new RegExp(`^${route.src}`).test(path));
+  for (const path of ["/api/chat", "/api/chat/"]) {
+    const route = firstMatch(path);
+    assert.equal(route.dest, "/api/chat.ts");
+    assert.ok(!route.methods || route.methods.includes("POST"));
+    assert.ok(config.builds.some(build => build.src === route.dest.slice(1) && build.use === "@vercel/node"));
+  }
+  assert.equal(firstMatch("/api/chatty").status, 404);
+  assert.equal(firstMatch("/projects/legalmate").dest, "/index.html");
+});
 
 test("portfolio chat validates input, streams verified facts, caches, and falls back", async () => {
   const nativeFetch = globalThis.fetch;
