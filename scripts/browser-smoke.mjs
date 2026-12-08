@@ -455,10 +455,13 @@ try {
       Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
       pills.right <= ${paletteTrigger}.getBoundingClientRect().left;
   })()`, "The navbar theme persists and desktop navigation stays centered");
+  const navPillColor = `getComputedStyle(document.querySelector('.gooey-nav')).getPropertyValue('--gn-pill').trim()`;
+  await check(`${navPillColor} === '#27272a'`, "The active navigation pill is charcoal in light mode");
   await evaluate(`${paletteTrigger}.nextElementSibling.focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await until(() => evaluate(`document.documentElement.classList.contains('dark')`), "Keyboard activation did not switch back to dark");
+  await check(`${navPillColor} === '#f4f4f5'`, "The active navigation pill is white in dark mode");
   await check(`document.activeElement.getAttribute('aria-label') === 'Switch to light theme'`, "The theme toggle supports keyboard activation and retains focus");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [] });

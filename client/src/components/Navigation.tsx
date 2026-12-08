@@ -45,7 +45,6 @@ export default function Navigation() {
               items={navItems}
               activeIndex={activeIndex}
               theme={isLight ? "light" : "dark"}
-              color="#f4f4f5"
               size="md"
               className="max-lg:![--gn-x:12px]"
               particleCount={15}
