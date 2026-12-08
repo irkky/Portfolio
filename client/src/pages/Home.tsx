@@ -93,7 +93,7 @@ export default function Home() {
               </HeroCta>
               <HeroCta>
                 <Button asChild variant="outline" className="hero-cta border-border text-foreground hover:border-primary hover:bg-muted hover:text-foreground px-8 rounded-lg font-semibold">
-                  <a href={resumeDownloadUrl}>
+                  <a href={resumeDownloadUrl} download>
                     Download CV
                     <ArrowDownToLine className="hero-cta-arrow hero-cta-arrow-down" aria-hidden="true" />
                   </a>

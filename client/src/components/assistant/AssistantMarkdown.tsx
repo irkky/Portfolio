@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useLocation } from "wouter";
 import { SectionLink } from "../SectionLink";
 import { scrollToSection, type SectionId } from "@/lib/portfolioSections";
+import { resumeDownloadUrl, resumeViewUrl } from "@/lib/resume";
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
@@ -36,7 +37,9 @@ export default function AssistantMarkdown({ text, onNavigate }: { text: string; 
           onNavigate();
           navigate(href);
         }}>{label}</a>);
-      } else if (href?.startsWith("https://")) {
+      } else if (href === resumeDownloadUrl) {
+        nodes.push(<a key={key} href={href} download>{label}</a>);
+      } else if (href === resumeViewUrl || href?.startsWith("https://")) {
         nodes.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a>);
       } else if (bold) nodes.push(<strong key={key}>{bold}</strong>);
       else if (code) nodes.push(<code key={key}>{code}</code>);

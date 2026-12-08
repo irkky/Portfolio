@@ -87,6 +87,14 @@ export default function PortfolioCommandPalette({ onOpen }: { onOpen: () => void
     setOpen(false);
   }
 
+  function downloadResume() {
+    const link = document.createElement("a");
+    link.href = resumeDownloadUrl;
+    link.download = "";
+    link.click();
+    setOpen(false);
+  }
+
   return (
     <CommandDialog
       open={open}
@@ -138,7 +146,7 @@ export default function PortfolioCommandPalette({ onOpen }: { onOpen: () => void
           ))}
         </CommandGroup>
         <CommandGroup heading="Quick actions">
-          <CommandItem value="Download résumé" keywords={["resume", "CV", "download"]} onSelect={() => openExternal(resumeDownloadUrl)}>
+          <CommandItem value="Download résumé" keywords={["resume", "CV", "download"]} onSelect={downloadResume}>
             <Download aria-hidden />
             <span>Download résumé</span>
           </CommandItem>

@@ -77,7 +77,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       assert.equal(result.source, "faq", question);
       assert.match(result.answer, /Rishabh is an AI\/ML developer/, question);
     }
-    assert.match((await ask(["Can I download the CV?"])).answer, /drive\.google\.com/);
+    assert.match((await ask(["Can I download the CV?"])).answer, /\/rishabh-kumar-kannaujiya-resume\.pdf\?download=1/);
     assert.match((await ask(["What is his salary?"])).answer, /couldn’t verify/);
     for (const [question, expected] of [
       ["what is his name?", /Rishabh Kumar Kannaujiya/],

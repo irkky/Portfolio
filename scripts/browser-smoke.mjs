@@ -411,14 +411,21 @@ try {
   await until(() => evaluate(`location.pathname === '/' && location.hash === '#profile' && document.activeElement.id === 'profile'`), "Palette could not navigate back from a case study");
   await check(`location.hash === '#profile'`, "The palette works from portfolio sections and standalone case studies");
 
-  await evaluate(`window.paletteLinks = []; window.open = url => { paletteLinks.push(url); return null; }`);
+  await evaluate(`window.paletteLinks = []; window.open = url => { paletteLinks.push(url); return null; };
+    const anchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.hasAttribute('download')) paletteLinks.push(this.getAttribute('href'));
+      else anchorClick.call(this);
+    };`);
   for (const [query, item] of [["CV", "Download résumé"], ["GitHub", "GitHub"], ["Relay ESP32", "Relay — ESP32 Virtual Ball Passing"]]) {
     await openPalette();
     await searchPalette(query, item);
     await choosePaletteItem(item);
   }
-  await check(`paletteLinks[0].startsWith('https://drive.google.com/uc?export=download&') &&
+  await check(`paletteLinks[0] === '/rishabh-kumar-kannaujiya-resume.pdf?download=1' &&
     paletteLinks[1] === 'https://github.com/irkky' && paletteLinks[2].startsWith('https://')`, "The palette opens the existing résumé, social account and project destinations");
+  await check(`fetch(paletteLinks[0]).then(response =>
+    response.ok && response.headers.get('content-type')?.startsWith('application/pdf'))`, "The résumé download resolves to the public PDF");
   await openPalette();
   await searchPalette("light theme", "Light theme");
   await choosePaletteItem("Light theme");

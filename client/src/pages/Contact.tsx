@@ -1,4 +1,4 @@
-import { Mail, Phone, MapPin, Copy } from "lucide-react";
+import { Mail, MapPin, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
@@ -11,11 +11,6 @@ const contactInfo = [
     icon: Mail,
     title: "Email",
     value: "rishabhkrkannaujiya@gmail.com",
-  },
-  {
-    icon: Phone,
-    title: "Phone",
-    value: "+91 92649-25693",
   },
   {
     icon: MapPin,
@@ -89,7 +84,6 @@ export default function Contact() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          {/* quick actions: copy, call/mail */}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -99,15 +93,11 @@ export default function Contact() {
                             <Copy size={14} />
                           </Button>
 
-                          {info.title === "Phone" ? (
-                            <a href={`tel:${info.value}`} className="text-sm text-primary hover:underline">
-                              Call
-                            </a>
-                          ) : info.title === "Email" ? (
+                          {info.title === "Email" && (
                             <a href={`mailto:${info.value}`} className="text-sm text-primary hover:underline">
                               Email
                             </a>
-                          ) : null}
+                          )}
                         </div>
                       </div>
                     );
