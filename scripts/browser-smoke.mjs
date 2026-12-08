@@ -432,7 +432,9 @@ try {
   await until(() => evaluate(`document.documentElement.classList.contains('light')`), "The Light theme command did not switch the theme");
   await navigate("/?theme-check#profile", "My Journey", "/#profile");
   await openPalette();
-  await check(`document.documentElement.classList.contains('light') && getComputedStyle(${palette}).backgroundColor === 'rgb(255, 255, 255)'`, "The light appearance persists and styles the palette");
+  await check(`document.documentElement.classList.contains('light') &&
+    getComputedStyle(document.body).backgroundColor === 'rgb(245, 238, 223)' &&
+    getComputedStyle(${palette}).backgroundColor === 'rgb(250, 243, 228)'`, "The cream light theme persists and styles the page and command palette");
   await searchPalette("system theme", "System theme");
   await choosePaletteItem("System theme");
   await until(() => evaluate(`document.documentElement.classList.contains('dark') && localStorage.getItem('theme') === 'system'`), "System theme did not follow the browser preference");

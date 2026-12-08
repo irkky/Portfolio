@@ -29,22 +29,22 @@
 
 .light {
     color-scheme: light;
-    --background: #f5f7fc;
-    --surface: #eaf0fa;
+    --background: #f5eedf;
+    --surface: #ede4d1;
     --foreground: #16243c;
-    --muted: #e7edf7;
-    --muted-foreground: #4e5e77;
-    --popover: #ffffff;
+    --muted: #eee5d4;
+    --muted-foreground: #4d5360;
+    --popover: #faf3e4;
     --popover-foreground: #16243c;
-    --card: #ffffff;
+    --card: #fbf5e9;
     --card-foreground: #16243c;
-    --border: #cbd6e8;
-    --input: #bfcde1;
+    --border: #d5c7ae;
+    --input: #9a8971;
     --primary: #2554a7;
     --primary-foreground: #ffffff;
-    --secondary: #e3ebf8;
+    --secondary: #ebdfc6;
     --secondary-foreground: #182a46;
-    --accent: #e8e2fb;
+    --accent: #ebe1f0;
     --accent-foreground: #312457;
     --destructive: #ad273c;
     --destructive-foreground: #ffffff;
