@@ -4,23 +4,23 @@
 
 :root, .dark {
   color-scheme: dark;
-  --background: #0b1020;
-  --surface: #11192b;
-  --foreground: #f4f7fb;
-  --muted: #19243a;
-  --muted-foreground: #a9b6ca;
-  --popover: #141d30;
-  --popover-foreground: #f4f7fb;
-  --card: #141d30;
-  --card-foreground: #f4f7fb;
-  --border: #2a3650;
-  --input: #2a3650;
+  --background: #000000;
+  --surface: #0d0d0d;
+  --foreground: #f5f5f5;
+  --muted: #202020;
+  --muted-foreground: #adadad;
+  --popover: #181818;
+  --popover-foreground: #f5f5f5;
+  --card: #151515;
+  --card-foreground: #f5f5f5;
+  --border: #343434;
+  --input: #666666;
   --primary: #9ab9ff;
-  --primary-foreground: #0b1020;
-  --secondary: #1c2940;
-  --secondary-foreground: #f4f7fb;
+  --primary-foreground: #000000;
+  --secondary: #262626;
+  --secondary-foreground: #f5f5f5;
   --accent: #b6adff;
-  --accent-foreground: #0b1020;
+  --accent-foreground: #000000;
   --destructive: #c83b4d;
   --destructive-foreground: #ffffff;
   --ring: #b6caff;
@@ -196,6 +196,9 @@ main .to-emerald-400 { --tw-gradient-to: var(--accent); }
 .project-button-primary { background: #315fc5; color: #fff; border-color: #527bdb; }
 .project-button-primary:hover { background: #3b6bd4; }
 .project-cover { background: radial-gradient(ellipse at top right, #34456d66, transparent 65%), #11192b; }
+.dark .project-chip { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
+.dark .project-button:not(.project-button-primary):hover { background: var(--secondary); border-color: var(--input); }
+.dark .project-cover { background: radial-gradient(ellipse at top right, var(--secondary), transparent 65%), var(--surface); }
 .case-panel { border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); padding: clamp(1.25rem, 3vw, 2rem); }
 .case-label { font-size: .7rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--primary); }
 .reveal-boundary { overflow-x: clip; }

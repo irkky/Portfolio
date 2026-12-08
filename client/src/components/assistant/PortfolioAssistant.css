@@ -6,9 +6,8 @@
   right: max(1.2rem, env(safe-area-inset-right));
 }
 
-/* Leave room for the portfolio's existing contact and back-to-top controls. */
-.ai-dock[data-footer-control-visible],
-body:has(#profile a[title="Contact"]) .ai-dock {
+/* Leave room for the footer's back-to-top control. */
+.ai-dock[data-footer-control-visible] {
   bottom: max(5rem, calc(env(safe-area-inset-bottom) + 3.75rem));
 }
 
@@ -77,12 +76,14 @@ body:has(#profile a[title="Contact"]) .ai-dock {
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 1.45rem;
   background:
-    radial-gradient(95% 70% at 50% -25%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 92%),
+    radial-gradient(95% 70% at 50% -25%, var(--ai-ambient, color-mix(in srgb, var(--accent) 16%, transparent)), transparent 92%),
     color-mix(in srgb, var(--popover) 96%, transparent);
   color: var(--foreground);
   backdrop-filter: blur(22px) saturate(117%);
   box-shadow: 0 24px 85px rgb(6 13 27 / 39%);
 }
+
+.dark .ai-panel { --ai-ambient: rgb(255 255 255 / 6%); }
 
 .ai-panel::before {
   position: absolute;

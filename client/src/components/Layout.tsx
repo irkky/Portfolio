@@ -1,8 +1,9 @@
 import Navigation from "./Navigation";
 import Footer from "./Footer";
+import ScrollNavigation from "./ScrollNavigation";
 import PortfolioAssistant from "./assistant/PortfolioAssistant";
 import { useLocation } from "wouter";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { portfolioSections } from "@/lib/portfolioSections";
 
 interface LayoutProps {
@@ -11,6 +12,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [pathname] = useLocation();
+  const contentRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const cleanPath = pathname.replace(/\/$/, "");
@@ -47,9 +49,10 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navigation />
-      <main id="portfolio-main" className="pt-16" tabIndex={-1}>
+      <main id="portfolio-main" ref={contentRef} className="pt-16" tabIndex={-1}>
         {children}
       </main>
+      <ScrollNavigation key={pathname} contentRef={contentRef} />
       <Footer />
       <PortfolioAssistant />
     </div>

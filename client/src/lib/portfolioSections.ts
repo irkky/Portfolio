@@ -11,6 +11,10 @@ export type SectionId = typeof portfolioSections[number]["id"];
 
 export const portfolioPath = /^\/(?:profile|projects|skills|activities|contact)?\/?$/;
 
+export function sectionActivationLine(viewportHeight: number) {
+  return Math.min(viewportHeight - 1, Math.max(104, Math.min(160, Math.round(viewportHeight * 0.25))));
+}
+
 export function sectionHref(id: SectionId) {
   return `/#${id}`;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { portfolioSections, type SectionId } from "@/lib/portfolioSections";
+import { portfolioSections, sectionActivationLine, type SectionId } from "@/lib/portfolioSections";
 
 export function useActiveSection(enabled: boolean) {
   const [activeSection, setActiveSection] = useState<SectionId>("home");
@@ -31,7 +31,7 @@ export function useActiveSection(enabled: boolean) {
     function observeSections() {
       sectionObserver?.disconnect();
       const height = window.innerHeight;
-      activationLine = Math.min(height - 1, Math.max(104, Math.min(160, Math.round(height * 0.25))));
+      activationLine = sectionActivationLine(height);
       if (supportsObserver) {
         // A narrow observation band works for sections of any height.
         sectionObserver = new IntersectionObserver(updateActiveSection, {

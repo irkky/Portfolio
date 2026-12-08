@@ -89,9 +89,11 @@ try {
   await check(`matchMedia('(prefers-color-scheme: light)').matches &&
     localStorage.getItem('theme') === null &&
     document.documentElement.classList.contains('dark') &&
-    getComputedStyle(document.body).backgroundColor === 'rgb(11, 16, 32)'`, "A first visit opens in dark mode even with a light system preference");
+    getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'`, "A first visit opens with a black background even with a light system preference");
   await call("Emulation.setEmulatedMedia", { features: [] });
   await check(`[...document.querySelectorAll('main > section')].map(section => section.id).join('|') === 'home|profile|projects|skills|activities|contact'`, "The main page renders all six sections in order");
+  await check(`[...document.querySelectorAll('.scroll-indicator-marker')].map(marker => marker.hash.slice(1)).join('|') ===
+    [...document.querySelectorAll('main > section')].map(section => section.id).join('|')`, "The scroll rail links to the actual portfolio sections");
   await check(`[...document.querySelectorAll('main > section')].every(section => getComputedStyle(section).scrollMarginTop === '96px')`, "All sections have the navbar scroll offset");
   await check(`!document.querySelector('a button')`, "Home actions use single links");
   await check(`!document.querySelector('#home button[aria-label="Scroll to featured statistics"]') && !document.querySelector('#home').textContent.includes('Projects Completed')`, "Home omits the statistics strip and scroll arrow");
@@ -113,6 +115,8 @@ try {
   await evaluate(`document.getElementById('skills').scrollIntoView({behavior:'instant'})`);
   await until(() => evaluate(`location.hash === '#projects' && ${activeSection("skills")}`), "Scroll spy did not follow manual scrolling");
   passed++; console.log("PASS Scroll spy follows the visible section without changing the URL");
+  await until(() => evaluate(`document.querySelector('.scroll-indicator-marker[aria-current="location"]')?.hash === '#skills'`),
+    "The scroll rail did not highlight the visible section");
   await evaluate(`document.getElementById('projects').scrollIntoView({behavior:'instant'})`);
   const projectToggle = `document.querySelector('button[aria-controls="project-grid"]')`;
   const featuredTitles = "History of India|PARKLAB 3D|Article Forge|LegalMate|Accident Detection|AI Blog Agent";

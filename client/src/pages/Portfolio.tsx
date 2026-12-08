@@ -26,6 +26,7 @@ export default function Portfolio() {
         key={id}
         id={id}
         aria-label={label}
+        data-scroll-section={label}
         tabIndex={-1}
         className="scroll-mt-24"
         initial={reducedMotion || id === "home" ? false : { opacity: 0.92 }}

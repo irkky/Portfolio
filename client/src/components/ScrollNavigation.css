@@ -1,0 +1,148 @@
+#portfolio-main [data-scroll-section] {
+  scroll-margin-top: 6rem;
+}
+
+.scroll-indicator {
+  position: fixed;
+  z-index: 49;
+  inset: calc(4rem + 1px) 0 auto;
+  height: 2px;
+  pointer-events: none;
+}
+
+.scroll-indicator-track {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+}
+
+.scroll-indicator-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 65%, transparent);
+}
+
+.scroll-indicator-fill-horizontal { transform-origin: left center; }
+
+.scroll-indicator-percent,
+.scroll-indicator-caption,
+.scroll-indicator-nav,
+.scroll-indicator-fill-vertical { display: none; }
+
+body:has(.ai-panel[data-state="open"]) .scroll-indicator { visibility: hidden; }
+
+@media (min-width: 64rem) and (min-height: 34rem) and (pointer: fine) {
+  .scroll-indicator {
+    --scroll-accent: #b69afb;
+    --scroll-marker-height: clamp(1.5rem, 4.7vh, 2.45rem);
+    --scroll-label-space: 1.25rem;
+    inset: 46% max(0.375rem, env(safe-area-inset-right)) auto auto;
+    display: grid;
+    justify-items: center;
+    width: 2.125rem;
+    height: auto;
+    padding-block: var(--scroll-label-space);
+    transform: translateY(-50%);
+  }
+
+  .light .scroll-indicator { --scroll-accent: #6746a0; }
+
+  .scroll-indicator-percent,
+  .scroll-indicator-caption {
+    position: absolute;
+    display: block;
+    inset-inline: 0;
+    text-align: center;
+    font: 600 0.625rem / 1 ui-monospace, monospace;
+  }
+
+  .scroll-indicator-percent {
+    top: 0;
+    color: var(--scroll-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scroll-indicator-caption {
+    bottom: 0;
+    color: var(--muted-foreground);
+    font-size: 0.5rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .scroll-indicator-track {
+    inset-block: calc(var(--scroll-label-space) + var(--scroll-marker-height) / 2);
+    inset-inline: 0;
+    width: 2px;
+    margin-inline: auto;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--scroll-accent) 35%, transparent);
+  }
+
+  .scroll-indicator-fill-horizontal { display: none; }
+  .scroll-indicator-fill-vertical {
+    display: block;
+    transform-origin: center top;
+    background: var(--scroll-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--scroll-accent) 65%, transparent);
+  }
+
+  .scroll-indicator-nav { display: grid; }
+
+  .scroll-indicator-marker {
+    position: relative;
+    display: grid;
+    width: 1.5rem;
+    height: var(--scroll-marker-height);
+    place-items: center;
+    border-radius: 0.375rem;
+    pointer-events: auto;
+  }
+
+  .scroll-indicator-dot {
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 1px solid var(--scroll-accent);
+    border-radius: 999px;
+    background: var(--background);
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .scroll-indicator-marker[data-reached] .scroll-indicator-dot { background: var(--scroll-accent); }
+
+  .scroll-indicator-marker[aria-current] .scroll-indicator-dot {
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--scroll-accent) 55%, transparent);
+  }
+
+  .scroll-indicator-tooltip {
+    position: absolute;
+    inset-inline-end: calc(100% + 0.9rem);
+    padding: 0.26rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    font-size: 0.72rem;
+    font-weight: 550;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(4px);
+    transition: opacity 150ms ease, transform 150ms ease;
+    pointer-events: none;
+  }
+
+  .scroll-indicator-marker:is(:hover, :focus-visible) .scroll-indicator-tooltip {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .scroll-indicator-marker:is(:hover, :focus-visible) .scroll-indicator-dot { background: var(--scroll-accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-indicator-dot,
+  .scroll-indicator-tooltip { transition: none; }
+  .scroll-indicator-tooltip { transform: none; }
+}

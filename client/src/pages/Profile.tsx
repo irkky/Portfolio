@@ -1,14 +1,13 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { GraduationCap, Briefcase, MapPin, Languages, FileText, ChevronDown, ChevronUp, Mail, Github, Linkedin, ExternalLink } from "lucide-react";
 import AnimatedSection, { AnimatedStagger, StaggerItem } from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
 import ProfileCard from "@/components/ProfileCard";
-import { SectionLink } from "@/components/SectionLink";
 import { Button } from "@/components/ui/button";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { resumeViewUrl } from "@/lib/resume";
-import { scrollToSection, sectionHref } from "@/lib/portfolioSections";
+import { scrollToSection } from "@/lib/portfolioSections";
 
 const personalInfo = [
   {
@@ -48,8 +47,6 @@ const experience = [
 ];
 
 export default function Profile() {
-  const profileRef = useRef<HTMLDivElement>(null);
-  const profileVisible = useInView(profileRef, { margin: "-80px 0px -120px 0px" });
   const [openExp, setOpenExp] = useState<number | null>(null);
   const { toast } = useToast();
 
@@ -70,7 +67,7 @@ export default function Profile() {
   };
 
   return (
-    <div ref={profileRef} className="reveal-boundary py-16 bg-background transition-colors duration-300">
+    <div className="reveal-boundary py-16 bg-background transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-4" text="About Me" />
@@ -221,17 +218,6 @@ export default function Profile() {
           </div>
         </AnimatedSection>
       </div>
-
-      {/* Floating contact action */}
-      {profileVisible && (
-        <div className="fixed right-6 bottom-6 z-50">
-          <Button asChild className="rounded-full p-3 shadow-2xl">
-            <SectionLink href={sectionHref("contact")} aria-label="Contact" title="Contact">
-              <Mail aria-hidden="true" />
-            </SectionLink>
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

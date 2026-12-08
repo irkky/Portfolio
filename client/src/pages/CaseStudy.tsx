@@ -53,7 +53,7 @@ function ProjectArchitectureSection({ slug, title, repository, steps }: {
   const placeholder = <div className="case-panel min-h-[400px] grid place-items-center text-sm text-muted-foreground" role="status">Loading the architecture diagram…</div>;
 
   return (
-    <section ref={sectionRef} className="mb-12 sm:mb-16" aria-labelledby="architecture-title">
+    <section ref={sectionRef} id="architecture" data-scroll-section="System architecture" tabIndex={-1} className="mb-12 sm:mb-16" aria-labelledby="architecture-title">
       <BlurText as="h2" id="architecture-title" className="text-3xl mb-7" text="System architecture" />
       {architecture && repository && (
         <ArchitectureBoundary>
@@ -178,7 +178,7 @@ export default function CaseStudy() {
   return <PageTransition variant="fade">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
       <SectionLink href={sectionHref("projects")} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-12"><ArrowLeft size={16} /> All projects</SectionLink>
-      <header className="grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-16 items-center mb-12 sm:mb-20">
+      <header id="overview" data-scroll-section="Overview" tabIndex={-1} className="grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-16 items-center mb-12 sm:mb-20">
         <div>
           <p className="case-label mb-5">{study.eyebrow}</p>
           <BlurText key={project.slug} as="h1" className="text-4xl sm:text-5xl lg:text-6xl font-semibold mb-5" text={project.title} />
@@ -192,29 +192,29 @@ export default function CaseStudy() {
         <div className="rounded-2xl border border-border overflow-hidden"><ProjectArtwork project={project} /></div>
       </header>
 
-      <div className="border-y border-border py-6 grid sm:grid-cols-2 gap-5 mb-12">
+      <section id="project-context" data-scroll-section="Project context" aria-label="Project context" tabIndex={-1} className="border-y border-border py-6 grid sm:grid-cols-2 gap-5 mb-12">
         <div><p className="case-label mb-2">Project context</p><p>{study.context}</p></div>
         <div><p className="case-label mb-2">Built with</p><div className="flex flex-wrap gap-2">{study.stack.map(tech => <span key={tech} className="project-chip rounded-full px-3 py-1 text-xs">{tech}</span>)}</div></div>
-      </div>
+      </section>
 
-      <div className="grid md:grid-cols-2 gap-6 mb-12">
+      <section id="implementation" data-scroll-section="Problem & implementation" aria-label="Problem and implementation" tabIndex={-1} className="grid md:grid-cols-2 gap-6 mb-12">
         <section className="case-panel"><p className="case-label mb-4">The problem</p><h2 className="text-2xl mb-4">What needed solving</h2><p className="text-muted-foreground">{study.problem}</p></section>
         <section className="case-panel"><p className="case-label mb-4">The implementation</p><h2 className="text-2xl mb-4">How the project approaches it</h2><p className="text-muted-foreground">{study.approach}</p></section>
-      </div>
+      </section>
 
       <ProjectArchitectureSection key={params?.slug} slug={params?.slug || ""} title={project.title} repository={project.githubUrl} steps={study.steps} />
 
-      {project.id === 1 && <section className="mb-12"><p className="case-label mb-3">Inside the application</p><BlurText as="h2" className="text-3xl mb-6" text="The document upload experience" /><figure className="rounded-2xl border border-border overflow-hidden"><a href="/project-media/legalmate-home.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full LegalMate screenshot"><img src="/project-media/legalmate-home.webp" alt="LegalMate public interface with document upload and risk detection, entity recognition, and summary features" width={1440} height={960} loading="lazy" className="w-full" /></a><figcaption className="p-4 text-sm text-muted-foreground bg-card">Public frontend captured on 9 October 2026. No analysis result is simulated.</figcaption></figure></section>}
+      {project.id === 1 && <section id="inside-the-application" data-scroll-section="Inside the application" aria-label="Inside the application" tabIndex={-1} className="mb-12"><p className="case-label mb-3">Inside the application</p><BlurText as="h2" className="text-3xl mb-6" text="The document upload experience" /><figure className="rounded-2xl border border-border overflow-hidden"><a href="/project-media/legalmate-home.webp" target="_blank" rel="noopener noreferrer" aria-label="Open full LegalMate screenshot"><img src="/project-media/legalmate-home.webp" alt="LegalMate public interface with document upload and risk detection, entity recognition, and summary features" width={1440} height={960} loading="lazy" className="w-full" /></a><figcaption className="p-4 text-sm text-muted-foreground bg-card">Public frontend captured on 9 October 2026. No analysis result is simulated.</figcaption></figure></section>}
 
-      {study.video && <section className="mb-12"><p className="case-label mb-3">Recorded walkthrough</p><BlurText as="h2" className="text-3xl mb-6" text="See the project in action" /><div className="aspect-video rounded-2xl overflow-hidden border border-border bg-surface">{playingVideo === study.video ? <iframe className="w-full h-full" title="AI Blog Agent project walkthrough" src={`https://www.youtube-nocookie.com/embed/${study.video}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <button type="button" onClick={() => setPlayingVideo(study.video!)} className="relative w-full h-full flex flex-col justify-center items-center gap-3 text-white group"><img src="/project-media/blog-agent-video.jpg" alt="" width={480} height={360} className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition-opacity" /><Play size={42} className="relative" /><span className="relative text-lg sm:text-xl font-medium">Play AI Blog Agent walkthrough</span><span className="relative text-xs sm:text-sm">Loads the project video from YouTube</span></button>}</div><a href={`https://www.youtube.com/watch?v=${study.video}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary inline-block mt-3">Watch on YouTube ↗</a></section>}
+      {study.video && <section id="walkthrough" data-scroll-section="Recorded walkthrough" aria-label="Recorded walkthrough" tabIndex={-1} className="mb-12"><p className="case-label mb-3">Recorded walkthrough</p><BlurText as="h2" className="text-3xl mb-6" text="See the project in action" /><div className="aspect-video rounded-2xl overflow-hidden border border-border bg-surface">{playingVideo === study.video ? <iframe className="w-full h-full" title="AI Blog Agent project walkthrough" src={`https://www.youtube-nocookie.com/embed/${study.video}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <button type="button" onClick={() => setPlayingVideo(study.video!)} className="relative w-full h-full flex flex-col justify-center items-center gap-3 text-white group"><img src="/project-media/blog-agent-video.jpg" alt="" width={480} height={360} className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition-opacity" /><Play size={42} className="relative" /><span className="relative text-lg sm:text-xl font-medium">Play AI Blog Agent walkthrough</span><span className="relative text-xs sm:text-sm">Loads the project video from YouTube</span></button>}</div><a href={`https://www.youtube.com/watch?v=${study.video}`} target="_blank" rel="noopener noreferrer" className="text-sm text-primary inline-block mt-3">Watch on YouTube ↗</a></section>}
 
-      <div className="grid md:grid-cols-2 gap-6 mb-12">
+      <section id="design-insights" data-scroll-section="Design insights" aria-label="Design insights" tabIndex={-1} className="grid md:grid-cols-2 gap-6 mb-12">
         <section className="case-panel"><p className="case-label mb-4">Engineering perspective</p><h2 className="text-2xl mb-4">The design tradeoff</h2><p className="text-muted-foreground">{study.tradeoff}</p></section>
         <section className="case-panel"><p className="case-label mb-4">Takeaway</p><h2 className="text-2xl mb-4">What the design illustrates</h2><p className="text-muted-foreground">{study.takeaway}</p></section>
-      </div>
+      </section>
 
-      <section className="case-panel mb-12"><p className="case-label mb-4">Outcome & scope</p><h2 className="text-2xl mb-4">What you can explore</h2><p className="mb-4">{study.outcome}</p><p className="text-muted-foreground text-sm mb-5">{study.scope}</p><a href={`${project.githubUrl}#readme`} target="_blank" rel="noopener noreferrer" className="text-primary text-sm underline underline-offset-4">Read the project documentation ↗</a></section>
-      <nav aria-label="Other case studies" className="border-t border-border pt-8"><p className="case-label mb-5">Explore another project</p><div className="flex flex-wrap gap-3">{projects.filter(item => item.slug && item.id !== project.id).map(item => <Link className="project-button" key={item.id} href={`/projects/${item.slug}`}>{item.title}<ArrowUpRight size={16} /></Link>)}</div></nav>
+      <section id="outcome" data-scroll-section="Outcome & scope" aria-label="Outcome and scope" tabIndex={-1} className="case-panel mb-12"><p className="case-label mb-4">Outcome & scope</p><h2 className="text-2xl mb-4">What you can explore</h2><p className="mb-4">{study.outcome}</p><p className="text-muted-foreground text-sm mb-5">{study.scope}</p><a href={`${project.githubUrl}#readme`} target="_blank" rel="noopener noreferrer" className="text-primary text-sm underline underline-offset-4">Read the project documentation ↗</a></section>
+      <nav id="other-case-studies" data-scroll-section="Other case studies" tabIndex={-1} aria-label="Other case studies" className="border-t border-border pt-8"><p className="case-label mb-5">Explore another project</p><div className="flex flex-wrap gap-3">{projects.filter(item => item.slug && item.id !== project.id).map(item => <Link className="project-button" key={item.id} href={`/projects/${item.slug}`}>{item.title}<ArrowUpRight size={16} /></Link>)}</div></nav>
     </div>
   </PageTransition>;
 }
