@@ -46,7 +46,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navigation />
-      <main className="pt-16">
+      <main id="portfolio-main" className="pt-16" tabIndex={-1}>
         {children}
       </main>
       <Footer />

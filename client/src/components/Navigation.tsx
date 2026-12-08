@@ -1,17 +1,24 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useTheme } from "next-themes";
 import { useLocation } from "wouter";
-import { Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { useActiveSection } from "@/hooks/use-active-section";
 import { portfolioPath, portfolioSections, sectionHref } from "@/lib/portfolioSections";
 import GooeyNav from "./GooeyNav";
 import RkkyLogo from "./RkkyLogo";
 import { SectionLink } from "./SectionLink";
+import PortfolioCommandPalette from "./PortfolioCommandPalette";
 
 const navItems = portfolioSections.map(({ id, label }) => ({ id, label, href: sectionHref(id) }));
 
 export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
+  const nextTheme = isLight ? "dark" : "light";
+  const themeLabel = `Switch to ${nextTheme} theme`;
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
 
   const onPortfolio = portfolioPath.test(location);
   const visibleSection = useActiveSection(onPortfolio);
@@ -37,7 +44,7 @@ export default function Navigation() {
             <GooeyNav
               items={navItems}
               activeIndex={activeIndex}
-              theme="dark"
+              theme={isLight ? "light" : "dark"}
               color="#f4f4f5"
               size="md"
               className="max-lg:![--gn-x:12px]"
@@ -52,15 +59,23 @@ export default function Navigation() {
             />
           </div>
           
-          {/* Mobile menu button and theme toggle */}
-          <div className="md:hidden flex items-center space-x-2">
-
+          <div className="flex items-center gap-1 md:justify-self-end">
+            <PortfolioCommandPalette onOpen={closeMobileMenu} />
+            <button
+              type="button"
+              aria-label={themeLabel}
+              title={themeLabel}
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              onClick={() => setTheme(nextTheme)}
+            >
+              {isLight ? <Moon size={20} aria-hidden /> : <Sun size={20} aria-hidden />}
+            </button>
             <button 
               type="button"
               aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="text-muted-foreground hover:text-primary"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-primary md:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}

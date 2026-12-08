@@ -336,6 +336,121 @@ try {
       Math.abs((toggle.left + toggle.right) - (grid.left + grid.right)) < 2 &&
       document.documentElement.scrollWidth === document.documentElement.clientWidth;
   })()`, "Expanded activities fit at 320 px with a centered toggle and reduced motion");
+  await navigate("/?command-check#activities", "Beyond Code", "/#activities");
+  const palette = `document.querySelector('.portfolio-command-dialog')`;
+  const paletteTrigger = `document.querySelector('button[aria-label="Search portfolio"]')`;
+  const waitForPalette = () => until(() => evaluate(`!!${palette} && document.activeElement.matches('[cmdk-input]')`), "Command palette did not focus search");
+  const waitForPaletteClose = () => until(() => evaluate(`!${palette}`), "Command palette did not close");
+  const shortcut = async (modifiers) => {
+    await call("Input.dispatchKeyEvent", { type: "keyDown", key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers });
+    await call("Input.dispatchKeyEvent", { type: "keyUp", key: "k", code: "KeyK", windowsVirtualKeyCode: 75, modifiers });
+    await waitForPalette();
+  };
+  const openPalette = async () => {
+    await evaluate(`${paletteTrigger}.focus(); ${paletteTrigger}.click()`);
+    await waitForPalette();
+  };
+  const searchPalette = async (query, value) => {
+    await call("Input.insertText", { text: query });
+    await until(() => evaluate(`[...document.querySelectorAll('[cmdk-item]')].some(item => item.getAttribute('data-value') === ${JSON.stringify(value)})`), `Palette could not find ${value}`);
+  };
+  const choosePaletteItem = async (value) => {
+    await evaluate(`[...document.querySelectorAll('[cmdk-item]')].find(item => item.getAttribute('data-value') === ${JSON.stringify(value)}).click()`);
+    await waitForPaletteClose();
+  };
+  await call("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-reduced-motion", value: "reduce" },
+    { name: "prefers-color-scheme", value: "dark" },
+  ] });
+  await call("Emulation.setDeviceMetricsOverride", { width: 320, height: 540, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`document.querySelector('button[aria-controls="mobile-navigation"]').click()`);
+  await openPalette();
+  await check(`(() => {
+    const rect = ${palette}.getBoundingClientRect();
+    const close = ${palette}.querySelector('button').getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && close.height >= 44 &&
+      !document.getElementById('mobile-navigation') &&
+      getComputedStyle(document.querySelector('.portfolio-command-overlay')).backdropFilter.includes('blur') &&
+      getComputedStyle(${palette}).animationName === 'none';
+  })()`, "The mobile search icon opens an accessible palette with a blurred overlay and reduced motion");
+  await call("Input.insertText", { text: "qzxqzxqzx" });
+  await until(() => evaluate(`!!document.querySelector('[cmdk-empty]')`), "Palette empty results were not shown");
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitForPaletteClose();
+  await until(() => evaluate(`document.activeElement === ${paletteTrigger}`), "Escape did not restore focus to the mobile search trigger");
+
+  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`document.querySelector('#project-search').scrollIntoView(); document.querySelector('#project-search').focus()`);
+  await shortcut(2);
+  const firstOption = await evaluate(`document.querySelector('[cmdk-item][aria-selected="true"]').getAttribute('data-value')`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await until(() => evaluate(`document.querySelector('[cmdk-item][aria-selected="true"]').getAttribute('data-value') !== ${JSON.stringify(firstOption)}`), "Arrow Down did not change the command selection");
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitForPaletteClose();
+  await until(() => evaluate(`document.activeElement.id === 'project-search'`), "Escape did not return focus to the previous input");
+  await shortcut(4);
+  await searchPalette("expertise", "Go to Skills");
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitForPaletteClose();
+  await until(() => evaluate(`location.hash === '#skills' && document.activeElement.id === 'skills'`), "Cmd+K or Enter did not navigate to the Skills section");
+  await check(`location.hash === '#skills'`, "Both shortcuts, arrow navigation, Escape and command selection work");
+
+  await openPalette();
+  await searchPalette("LegalMate", "LegalMate");
+  await choosePaletteItem("LegalMate");
+  await until(() => evaluate(`location.pathname === '/projects/legalmate' && document.activeElement.id === 'portfolio-main'`), "Project command did not open the case study");
+  await openPalette();
+  await searchPalette("about", "Go to Profile");
+  await choosePaletteItem("Go to Profile");
+  await until(() => evaluate(`location.pathname === '/' && location.hash === '#profile' && document.activeElement.id === 'profile'`), "Palette could not navigate back from a case study");
+  await check(`location.hash === '#profile'`, "The palette works from portfolio sections and standalone case studies");
+
+  await evaluate(`window.paletteLinks = []; window.open = url => { paletteLinks.push(url); return null; }`);
+  for (const [query, item] of [["CV", "Download résumé"], ["GitHub", "GitHub"], ["Relay ESP32", "Relay — ESP32 Virtual Ball Passing"]]) {
+    await openPalette();
+    await searchPalette(query, item);
+    await choosePaletteItem(item);
+  }
+  await check(`paletteLinks[0].startsWith('https://drive.google.com/uc?export=download&') &&
+    paletteLinks[1] === 'https://github.com/irkky' && paletteLinks[2].startsWith('https://')`, "The palette opens the existing résumé, social account and project destinations");
+  await openPalette();
+  await searchPalette("light theme", "Light theme");
+  await choosePaletteItem("Light theme");
+  await until(() => evaluate(`document.documentElement.classList.contains('light')`), "The Light theme command did not switch the theme");
+  await navigate("/?theme-check#profile", "My Journey", "/#profile");
+  await openPalette();
+  await check(`document.documentElement.classList.contains('light') && getComputedStyle(${palette}).backgroundColor === 'rgb(255, 255, 255)'`, "The light appearance persists and styles the palette");
+  await searchPalette("system theme", "System theme");
+  await choosePaletteItem("System theme");
+  await until(() => evaluate(`document.documentElement.classList.contains('dark') && localStorage.getItem('theme') === 'system'`), "System theme did not follow the browser preference");
+  await check(`document.documentElement.classList.contains('dark')`, "The palette can restore the system appearance");
+  await call("Emulation.setDeviceMetricsOverride", { width: 320, height: 540, deviceScaleFactor: 1, mobile: false });
+  await evaluate(`${paletteTrigger}.nextElementSibling.click()`);
+  await until(() => evaluate(`document.documentElement.classList.contains('light') && ${paletteTrigger}.nextElementSibling.getAttribute('aria-label') === 'Switch to dark theme'`), "The navbar theme button did not switch to light");
+  await check(`(() => {
+    const toggle = ${paletteTrigger}.nextElementSibling.getBoundingClientRect();
+    const search = ${paletteTrigger}.getBoundingClientRect();
+    const menu = document.querySelector('button[aria-controls="mobile-navigation"]').getBoundingClientRect();
+    return toggle.width >= 44 && toggle.height >= 44 && search.right <= toggle.left &&
+      toggle.right <= menu.left && menu.right <= innerWidth;
+  })()`, "The mobile theme button fits between Search and Menu");
+  await call("Emulation.setDeviceMetricsOverride", { width: 768, height: 800, deviceScaleFactor: 1, mobile: false });
+  await navigate("/?navbar-theme-check#home", "Hi, I'm", "/#home");
+  await check(`(() => {
+    const pills = document.querySelector('.gooey-nav').getBoundingClientRect();
+    return document.documentElement.classList.contains('light') &&
+      Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
+      pills.right <= ${paletteTrigger}.getBoundingClientRect().left;
+  })()`, "The navbar theme persists and desktop navigation stays centered");
+  await evaluate(`${paletteTrigger}.nextElementSibling.focus()`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await until(() => evaluate(`document.documentElement.classList.contains('dark')`), "Keyboard activation did not switch back to dark");
+  await check(`document.activeElement.getAttribute('aria-label') === 'Switch to light theme'`, "The theme toggle supports keyboard activation and retains focus");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {

@@ -27,6 +27,30 @@
   --radius: 1rem;
 }
 
+.light {
+    color-scheme: light;
+    --background: #f5f7fc;
+    --surface: #eaf0fa;
+    --foreground: #16243c;
+    --muted: #e7edf7;
+    --muted-foreground: #4e5e77;
+    --popover: #ffffff;
+    --popover-foreground: #16243c;
+    --card: #ffffff;
+    --card-foreground: #16243c;
+    --border: #cbd6e8;
+    --input: #bfcde1;
+    --primary: #2554a7;
+    --primary-foreground: #ffffff;
+    --secondary: #e3ebf8;
+    --secondary-foreground: #182a46;
+    --accent: #e8e2fb;
+    --accent-foreground: #312457;
+    --destructive: #ad273c;
+    --destructive-foreground: #ffffff;
+    --ring: #315fbb;
+}
+
 @layer base {
   * {
     @apply border-border;
