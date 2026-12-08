@@ -75,10 +75,12 @@ export default function AnimatedSection({
 // Stagger container for animating multiple children
 export function AnimatedStagger({ 
   children, 
+  id,
   className = "",
   staggerDelay = 0.1 
 }: {
   children: React.ReactNode
+  id?: string
   className?: string
   staggerDelay?: number
 }) {
@@ -90,6 +92,7 @@ export function AnimatedStagger({
     <motion.div
       ref={ref}
       initial={reducedMotion ? false : "hidden"}
+      id={id}
       animate={reducedMotion || isInView ? "visible" : "hidden"}
       variants={{
         hidden: { opacity: 0 },
@@ -112,22 +115,27 @@ export function StaggerItem({
   children, 
   className = "",
   variant = 'fadeUp',
+  revealDelay,
   ...pointerEvents
 }: {
   children: React.ReactNode
   className?: string
   variant?: 'fadeUp' | 'fadeIn' | 'slideLeft' | 'slideRight' | 'scale'
+  revealDelay?: number
 } & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerMove" | "onPointerLeave" | "onPointerCancel">) {
   const selectedVariant = variants[variant]
 
   return (
     <motion.div
+      initial={revealDelay === undefined ? undefined : "hidden"}
+      animate={revealDelay === undefined ? undefined : "visible"}
       variants={{
         hidden: selectedVariant.initial,
         visible: selectedVariant.animate
       }}
       transition={{
         duration: 0.4,
+        delay: revealDelay,
         ease: [0.21, 0.47, 0.32, 0.98]
       }}
       className={className}

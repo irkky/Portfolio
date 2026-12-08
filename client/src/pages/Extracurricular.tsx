@@ -1,5 +1,6 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import BlurText from "@/components/BlurText";
-import { Heart, Mountain, Mic, Camera, Github, Book, Trophy, Award, Star, Medal, ExternalLink } from "lucide-react";
+import { Heart, Mic, Camera, Book, Trophy, Award, Star, Medal, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import AnimatedSection, { AnimatedStagger, StaggerItem } from "../components/AnimatedSection";
 import { motion } from "framer-motion";
 
@@ -125,7 +126,22 @@ const achievements = [
   }
 ];
 
+const INITIAL_ACTIVITY_COUNT = 6;
+
 export default function Extracurricular() {
+  const [expanded, setExpanded] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstExtraLinkRef = useRef<HTMLAnchorElement>(null);
+  const toggleIntent = useRef<"focus-link" | "collapse" | null>(null);
+  const visibleActivities = expanded ? activities : activities.slice(0, INITIAL_ACTIVITY_COUNT);
+  const hasMoreActivities = activities.length > INITIAL_ACTIVITY_COUNT;
+
+  useLayoutEffect(() => {
+    if (toggleIntent.current === "focus-link") firstExtraLinkRef.current?.focus();
+    if (toggleIntent.current === "collapse") toggleRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    toggleIntent.current = null;
+  }, [expanded]);
+
   return (
     <div className="py-16 bg-muted/50 dark:bg-background transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -139,14 +155,15 @@ export default function Extracurricular() {
           </AnimatedSection>
         </div>
         
-        <AnimatedStagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16" staggerDelay={0.1}>
-          {activities.map((activity, index) => {
+        <AnimatedStagger id="activity-grid" className={`grid md:grid-cols-2 lg:grid-cols-3 gap-8 ${hasMoreActivities ? "" : "mb-16"}`} staggerDelay={0.1}>
+          {visibleActivities.map((activity, index) => {
             const Icon = activity.icon;
             return (
               <StaggerItem 
-                key={index}
+                key={activity.title}
                 variant="scale"
-                className="bg-card dark:bg-card rounded-xl shadow-lg dark:shadow-gray-800/25 hover:shadow-2xl dark:hover:shadow-gray-800/40 transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group border border-border"
+                revealDelay={index >= INITIAL_ACTIVITY_COUNT ? (index - INITIAL_ACTIVITY_COUNT) * 0.08 : undefined}
+                className="bg-card dark:bg-card rounded-xl shadow-lg dark:shadow-gray-800/25 hover:shadow-2xl dark:hover:shadow-gray-800/40 transition-[box-shadow,transform] duration-300 transform hover:-translate-y-2 overflow-hidden group border border-border motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:transition-none"
               >
                 <div className="relative overflow-hidden">
                   <motion.img 
@@ -173,6 +190,7 @@ export default function Extracurricular() {
                   <div className="flex items-center justify-between mt-4">
                     <span className="bg-muted px-2 py-1 rounded-full text-xs font-medium text-muted-foreground">{activity.meta}</span>
                     <a 
+                      ref={index === INITIAL_ACTIVITY_COUNT ? firstExtraLinkRef : undefined}
                       href={activity.link} 
                       target="_blank" 
                       rel="noopener noreferrer"
@@ -187,6 +205,25 @@ export default function Extracurricular() {
             );
           })}
         </AnimatedStagger>
+
+        {hasMoreActivities && (
+          <div className="mt-8 mb-16 flex justify-center">
+            <button
+              ref={toggleRef}
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="activity-grid"
+              onClick={(event) => {
+                toggleIntent.current = expanded ? "collapse" : event.detail === 0 ? "focus-link" : null;
+                setExpanded(!expanded);
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
+              {expanded ? "Show Less" : "Show More Activities"}
+              {expanded ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+            </button>
+          </div>
+        )}
         
         {/* Achievements Section */}
         <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Recent Achievements" />

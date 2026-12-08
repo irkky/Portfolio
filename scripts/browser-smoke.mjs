@@ -133,6 +133,20 @@ try {
   await until(() => evaluate(`document.querySelectorAll('article').length === 1 && document.querySelector('article').textContent.includes('LegalMate')`), "Project search failed");
   passed++; console.log("PASS Project text search");
   await check(`!${projectToggle}`, "Search results under six hide the toggle");
+  const activitiesToggle = `document.querySelector('button[aria-controls="activity-grid"]')`;
+  const activityTitles = `[...document.querySelectorAll('#activity-grid h3')].map(heading => heading.textContent)`;
+  const firstSixActivities = ["Secretary — Jagriti Club (Social & Welfare)", "Editor-in-Chief — “Darpan” (Jagriti Club)", "Treasurer — Photography & Fine Arts Club", "Coordinator — Literary Club", "Event Organizer & Anchor", "Team Leader (Skit [Drama], Street Play)"];
+  const activitiesCollapsed = `JSON.stringify(${activityTitles}) === ${JSON.stringify(JSON.stringify(firstSixActivities))}`;
+  await check(`${activitiesCollapsed} && ${activitiesToggle}.textContent === 'Show More Activities' && document.querySelectorAll('#activities h4').length === 4`, "Activities starts with the original six and retains all achievements");
+  await evaluate(`${activitiesToggle}.focus()`);
+  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  const activitiesExpanded = `${activityTitles}.slice(6).join('|') === 'Hackathon — SIH 2024 (Internal)|Hobbies: Chess & Photography'`;
+  await until(() => evaluate(activitiesExpanded), "Activities did not expand");
+  await check(`${activitiesExpanded} && ${activitiesToggle}.textContent === 'Show Less' && document.activeElement === document.querySelectorAll('#activity-grid a')[6]`, "Show More Activities reveals the remaining cards and focuses the first new link for keyboard users");
+  await until(() => evaluate(`[...document.querySelectorAll('#activity-grid > div')].slice(6).every(card => getComputedStyle(card).opacity === '1')`), "The revealed activity cards did not finish their entrance");
+  await evaluate(`${activitiesToggle}.click()`);
+  await check(`${activitiesCollapsed} && ${activitiesToggle}.getAttribute('aria-expanded') === 'false'`, "Show Less restores the original six activities");
   for (const [width, height] of [[1280,800], [375,600], [320,480]]) {
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await evaluate(`document.querySelector('article').focus(); document.querySelector('article').click()`);
@@ -312,6 +326,16 @@ try {
       Math.abs((toggle.left + toggle.right) - (grid.left + grid.right)) < 2 &&
       document.documentElement.scrollWidth === document.documentElement.clientWidth;
   })()`, "Expanded projects fit at 320 px with a centered toggle and reduced motion");
+  await navigate("/#activities", "Beyond Code");
+  await evaluate(`${activitiesToggle}.click()`);
+  await check(`(() => {
+    const cards = document.querySelectorAll('#activity-grid > div');
+    const toggle = ${activitiesToggle}.getBoundingClientRect();
+    const grid = document.getElementById('activity-grid').getBoundingClientRect();
+    return cards.length === 8 && getComputedStyle(cards[6]).opacity === '1' &&
+      Math.abs((toggle.left + toggle.right) - (grid.left + grid.right)) < 2 &&
+      document.documentElement.scrollWidth === document.documentElement.clientWidth;
+  })()`, "Expanded activities fit at 320 px with a centered toggle and reduced motion");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {
