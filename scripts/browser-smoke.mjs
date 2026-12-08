@@ -84,7 +84,13 @@ try {
   await call("Runtime.enable");
   await call("Page.enable");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
   await navigate("/", "Hi, I'm");
+  await check(`matchMedia('(prefers-color-scheme: light)').matches &&
+    localStorage.getItem('theme') === null &&
+    document.documentElement.classList.contains('dark') &&
+    getComputedStyle(document.body).backgroundColor === 'rgb(11, 16, 32)'`, "A first visit opens in dark mode even with a light system preference");
+  await call("Emulation.setEmulatedMedia", { features: [] });
   await check(`[...document.querySelectorAll('main > section')].map(section => section.id).join('|') === 'home|profile|projects|skills|activities|contact'`, "The main page renders all six sections in order");
   await check(`[...document.querySelectorAll('main > section')].every(section => getComputedStyle(section).scrollMarginTop === '96px')`, "All sections have the navbar scroll offset");
   await check(`!document.querySelector('a button')`, "Home actions use single links");
