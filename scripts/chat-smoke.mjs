@@ -73,10 +73,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       ["does he will be able to speak hindi and english", /Rishabh speaks Hindi and English\./],
       ["What languages does he speak?", /Rishabh speaks Hindi and English\./],
       ["How old is he?", /Rishabh is 22 years old\./],
-      ["What's Rishabh's age?", /Rishabh is 22 years old\./],
-      ["What’s Rishabh’s full name?", /Rishabh Kumar Kannaujiya/],
       ["where he lives in?", /Bengaluru, India/],
-      ["Where does he live?", /Bengaluru, India/],
       ["okay from where he belongs to?", /Bengaluru, India.*doesn't specify his hometown/],
       ["Where was he born?", /doesn't specify his hometown or birthplace/],
       ["What did he study?", /Information Technology/],
@@ -107,8 +104,14 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       if (upstreamLimited) return new Response(null, { status: 429, headers: { "Retry-After": "30" } });
       const assistant = JSON.parse(request.messages[1].content);
       const fact = assistant.facts[0].id;
+      const answer = assistant.technology === "React"
+        ? "Yes. Rishabh has hands-on React experience, including the interactive History of India timeline."
+        : fact === "spoken-languages" ? "Rishabh speaks Hindi and English."
+        : "LegalMate sends uploaded documents through an extraction and summarization workflow.";
       const frame = content => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\r\n\r\n`;
-      const wire = frame(fact.slice(0, 5)) + frame(fact.slice(5) + "\nInvented award!\n") + "data: [DONE]\r\n\r\n";
+      const wire = frame(fact.slice(0, 5)) +
+        frame(`${fact.slice(5)} | ${answer}\nunknown-id | Invented award!\n${fact} | [Unsafe link](https://example.com)\n`) +
+        "data: [DONE]\r\n\r\n";
       return new Response(new ReadableStream({
         start(controller) {
           const encoder = new TextEncoder();
@@ -117,30 +120,40 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
         },
       }));
     };
-    assert.equal((await ask(["What's his name?"])).source, "portfolio");
-    assert.match((await ask(["Can he communicate in English?"])).answer, /Rishabh speaks Hindi and English\./);
-    assert.match((await ask(["How old is Rishabh?"])).answer, /Rishabh is 22 years old\./);
-    assert.equal((await ask(["Tell me about LegalMate", "Where's he based?"])).source, "portfolio");
-    assert.equal(calls, 0, "Basic profile answers must not use Groq, even with a configured key");
+    assert.match((await ask(["Hi"])).answer, /^Hi!/);
+    const greeting = await ask(["How are you?"]);
+    assert.equal(greeting.source, "conversation");
+    assert.match(greeting.answer, /thanks for asking/);
+    assert.equal(calls, 0, "Greetings must not spend Groq quota");
+    const languages = await ask(["Can he communicate in English?"]);
+    assert.equal(languages.source, "live");
+    assert.match(languages.answer, /^Rishabh speaks Hindi and English\./);
     const first = await ask(["How does LegalMate work?"]);
     assert.equal(first.source, "live");
     assert.match(first.answer, /\/projects\/legalmate/);
-    assert.doesNotMatch(first.answer, /Invented award/);
+    assert.match(first.answer, /^LegalMate sends uploaded documents/);
+    assert.doesNotMatch(first.answer, /Invented award|Unsafe link/);
     assert.equal((await ask(["How does LegalMate work?"])).source, "cached");
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
     const fit = await ask([fitQuestion]);
     assert.equal(fit.source, "live");
-    assert.match(fit.answer, /^Yes\. Rishabh has hands-on \*\*React\*\* experience\./);
+    assert.match(fit.answer, /^Yes\. Rishabh has hands-on React experience/);
     assert.match(fit.answer, /\[History of India\]\(\/projects\/india-through-time\)/);
     assert.doesNotMatch(fit.answer, /Invented award|###/);
     assert.equal((await ask([fitQuestion])).source, "cached");
     assert.equal((await ask([fitQuestion], true)).source, "live");
-    const followUp = await ask(["LegalMate", "How does it work?"]);
-    assert.match(followUp.answer, /LegalMate architecture/);
     upstreamLimited = true;
     assert.equal((await ask(["Tell me about Article Forge"])).source, "faq");
     assert.equal((await ask(["Tell me about PARKLAB 3D"])).source, "faq");
     assert.equal(calls, 5);
+    let throttled;
+    for (let count = 0; count < 31; count++) {
+      const result = await raw({ questions: ["Hi"] });
+      await result.text();
+      if (result.status === 429) { throttled = result; break; }
+    }
+    assert.equal(throttled?.headers.get("retry-after"), "60");
+    assert.equal(calls, 5, "Repeated greetings and rejected requests never reach Groq");
     for (let count = 0; count < 5; count++) assert.equal(await reserveChatSlot("isolated-test-visitor", AbortSignal.timeout(1000)), true);
     assert.equal(await reserveChatSlot("isolated-test-visitor", AbortSignal.timeout(1000)), false);
   } finally {

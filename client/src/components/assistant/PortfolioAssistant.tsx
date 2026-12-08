@@ -14,14 +14,15 @@ const suggestedQuestions = [
   { label: "Get the résumé", question: "Where can I download Rishabh’s résumé?", icon: FileText },
 ];
 const sourceLabels: Record<ChatSource, string> = {
-  live: "Portfolio facts selected by Groq",
-  cached: "Cached Groq selection",
+  live: "Groq · grounded in portfolio sources",
+  cached: "Cached Groq answer",
+  conversation: "",
   portfolio: "Portfolio lookup",
   faq: "Portfolio fallback",
 };
 
 type Stage = "thinking" | "responding" | "done" | "stopped" | "error";
-type Turn = { id: string; question: string; answer: string; stage: Stage; source?: ChatSource };
+type Turn = { id: string; question: string; answer: string; stage: Stage; source?: ChatSource; error?: string };
 type ActiveRequest = { id: string; controller: AbortController };
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const prefersReduced = () => matchMedia(reducedMotionQuery).matches;
@@ -154,6 +155,13 @@ export default function PortfolioAssistant() {
         }),
         signal: running.controller.signal,
       });
+      if (response.status === 429) {
+        if (generation.current !== running) return;
+        const error = "Too many chat requests. Wait a minute before trying again.";
+        updateTurn(id, turn => ({ ...turn, stage: "error", error }));
+        setAnnouncement(error);
+        return;
+      }
       if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("text/event-stream")) {
         throw new Error("The assistant is unavailable.");
       }
@@ -171,7 +179,7 @@ export default function PortfolioAssistant() {
       if (!source || !answer) throw new Error("The response was interrupted.");
       if (generation.current !== running) return;
       updateTurn(id, turn => ({ ...turn, stage: "done", source }));
-      setAnnouncement(`Response ready. ${sourceLabels[source]}.`);
+      setAnnouncement(sourceLabels[source] ? `Response ready. ${sourceLabels[source]}.` : "Response ready.");
     } catch {
       if (generation.current !== running) return;
       updateTurn(id, turn => ({ ...turn, stage: "error" }));
@@ -265,8 +273,8 @@ export default function PortfolioAssistant() {
                   {turn.stage === "thinking" && <div className="ai-thinking"><span aria-hidden /><span aria-hidden /><span aria-hidden /><p>Checking the portfolio</p></div>}
                   {turn.answer && <AssistantMarkdown text={turn.answer} onNavigate={() => setOpen(false)} />}
                   {turn.stage === "stopped" && <p className="ai-reply-note">Response stopped.</p>}
-                  {turn.stage === "error" && <p className="ai-reply-note">The response was interrupted. Try regenerating it.</p>}
-                  {turn.source && <p className="ai-reply-note">{sourceLabels[turn.source]}</p>}
+                  {turn.stage === "error" && <p className="ai-reply-note">{turn.error ?? "The response was interrupted. Try regenerating it."}</p>}
+                  {turn.source && sourceLabels[turn.source] && <p className="ai-reply-note">{sourceLabels[turn.source]}</p>}
                   {turn.stage !== "thinking" && turn.stage !== "responding" && <div className="ai-reply-actions">
                     {turn.answer && <button type="button" className="ai-icon-button" onClick={() => void copyAnswer(turn)} aria-label={copied === turn.id && !copyFailed ? "Copied response" : "Copy response"} title={copied === turn.id ? (copyFailed ? "Clipboard unavailable" : "Copied") : "Copy response"}>{copied === turn.id && !copyFailed ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}</button>}
                     {index === turns.length - 1 && <button type="button" className="ai-icon-button" onClick={() => void ask(turn.question, true)} aria-label="Regenerate response" title="Regenerate response"><RotateCcw size={15} aria-hidden /></button>}

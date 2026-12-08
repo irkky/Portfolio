@@ -12,11 +12,14 @@ for i,key in ipairs(KEYS) do
 end
 return 1`;
 
-export async function reserveChatSlot(ip: string, signal: AbortSignal) {
+export async function reserveChatSlot(ip: string, signal: AbortSignal, tier: "request" | "model" = "model") {
   const now = Date.now();
   const minute = Math.floor(now / 60_000);
   const day = Math.floor(now / 86_400_000);
-  const limits = [
+  const limits = tier === "request" ? [
+    { key: `rishabh-chat:requests:visitor:${chatKey(ip)}:${minute}`, max: 30, seconds: 60 },
+    { key: `rishabh-chat:requests:${minute}`, max: 180, seconds: 60 },
+  ] : [
     { key: `rishabh-chat:visitor:${chatKey(ip)}:${minute}`, max: 5, seconds: 60 },
     { key: `rishabh-chat:minute:${minute}`, max: 12, seconds: 60 },
     { key: `rishabh-chat:day:${day}`, max: 160, seconds: 86_400 },

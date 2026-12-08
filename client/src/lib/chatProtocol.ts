@@ -1,7 +1,7 @@
 export const CHAT_MAX_QUESTION = 600;
 export const CHAT_MAX_HISTORY = 4;
 
-export type ChatSource = "live" | "cached" | "portfolio" | "faq";
+export type ChatSource = "live" | "cached" | "portfolio" | "faq" | "conversation";
 export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "done"; source: ChatSource };

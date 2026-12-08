@@ -125,6 +125,24 @@ export function findDirectProfileFact(question: string) {
 
 export const noPortfolioAnswer = "I couldn’t verify that from Rishabh’s public portfolio. You can ask about his projects, skills, internship, or [résumé](" + resumeViewUrl + ").";
 
+export function isPrivatePortfolioQuestion(question: string) {
+  return privateQuestion.test(normalize(question));
+}
+
+export function portfolioOverview() {
+  return [...profileFacts.filter(fact => fact.id !== "resume"), languagesFact];
+}
+
+export function conversationalReply(question: string) {
+  const query = normalize(question);
+  if (/^(?:(?:hi|hey|hello)(?: there| rishabh ai| rishabh\.ai)? )?(?:how are you(?: doing)?|how s it going)$/.test(query)) {
+    return "Doing well, thanks for asking! What would you like to know about Rishabh?";
+  }
+  if (/^(?:hi|hey|hello|namaste|good morning|good afternoon|good evening)(?: there| rishabh ai| rishabh\.ai)?$/.test(query)) {
+    return "Hi! I’m RISHABH.AI. Ask me about Rishabh’s projects, skills, or experience.";
+  }
+}
+
 export function findSkillFit(question: string) {
   const query = normalize(question);
   const asksAboutFit = /\b(?:(?:can|could|would|will) (?:he|rishabh)(?: be able to)? (?:work|build|develop|handle|contribute|help|use)|(?:is|would) (?:he|rishabh)(?: be)? (?:a good fit|qualified|suitable)|would you recommend (?:him|rishabh))\b/;
