@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, BriefcaseBusiness, Check, Code2, Copy, FileText, Layers3, Minus, RotateCcw, Sparkles, Square } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, BriefcaseBusiness, Check, Code2, Copy, FileText, Layers3, Minus, RotateCcw, Square } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CHAT_MAX_HISTORY, CHAT_MAX_QUESTION, readEventData, type ChatEvent, type ChatSource } from "@/lib/chatProtocol";
 import AssistantMarkdown from "./AssistantMarkdown";
@@ -32,6 +32,22 @@ const subscribeMotion = (callback: () => void) => {
   return () => query.removeEventListener("change", callback);
 };
 
+function AssistantMark({ size, className }: { size: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M12 4V2.5M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-5 3v-3.2A4 4 0 0 1 3 14V8a4 4 0 0 1 4-4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 10v2.5m7-2.5v2.5" stroke="var(--accent, #b6adff)" strokeWidth="2.25" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function OrbMark({ state, active }: { state: "idle" | "thinking" | "responding"; active: boolean }) {
   const reduced = useSyncExternalStore(subscribeMotion, prefersReduced, () => true);
   const colors = state === "thinking" ? ["#a587ff", "#6db9fe", "#2557a5"] :
@@ -42,7 +58,7 @@ function OrbMark({ state, active }: { state: "idle" | "thinking" | "responding";
         intro={false} clickPulse={false} followCursor={false} rotateOnHover={false} highlight={1.1}
         size={0.88} glow={1.18} bleed={0.5} dpr={1} forceHoverState={state !== "idle"} />
     </Suspense>}
-    <Sparkles className="ai-orb-mark" size={19} strokeWidth={1.55} />
+    <AssistantMark className="ai-orb-mark" size={19} />
   </span>;
 }
 
@@ -231,7 +247,7 @@ export default function PortfolioAssistant() {
       >
         <header className="ai-header">
           {busy ? <div className="ai-header-orb"><OrbMark state={orbState} active={open} /></div> :
-            <div className="ai-header-mark"><Sparkles size={19} aria-hidden /></div>}
+            <div className="ai-header-mark"><AssistantMark size={19} /></div>}
           <div className="ai-header-name">
             <DialogTitle ref={titleRef} tabIndex={-1}>RISHABH<span>.AI</span></DialogTitle>
             <DialogDescription>Portfolio assistant</DialogDescription>
@@ -269,7 +285,7 @@ export default function PortfolioAssistant() {
               <section className="ai-turn" key={turn.id} aria-label={`Question ${index + 1}`}>
                 <p className="ai-question ai-enter">{turn.question}</p>
                 <div className="ai-reply ai-enter" style={{ "--ai-delay": "45ms" } as CSSProperties}>
-                  <div className="ai-reply-label"><Sparkles size={13} aria-hidden /> RISHABH.AI</div>
+                  <div className="ai-reply-label"><AssistantMark size={13} /> RISHABH.AI</div>
                   {turn.stage === "thinking" && <div className="ai-thinking"><span aria-hidden /><span aria-hidden /><span aria-hidden /><p>Checking the portfolio</p></div>}
                   {turn.answer && <AssistantMarkdown text={turn.answer} onNavigate={() => setOpen(false)} />}
                   {turn.stage === "stopped" && <p className="ai-reply-note">Response stopped.</p>}
