@@ -1,5 +1,6 @@
 /*! Gooey Nav adapted from React Bits by David Haz. MIT + Commons Clause, see /licenses/react-bits-gooey-nav.txt. */
 import { SectionLink } from './SectionLink';
+import NavGlassSurface from './NavGlassSurface';
 import './GooeyNav.css';
 
 import {
@@ -111,11 +112,7 @@ interface Pipeline {
   position: number;
 }
 
-const FRAME_COLORS = {
-  '--gn-frame': 'rgba(24, 24, 24, 0.86)',
-  '--gn-frame-edge': 'rgba(255, 255, 255, 0.08)',
-  '--gn-frame-highlight': 'rgba(255, 255, 255, 0.07)',
-  '--gn-frame-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
+const LABEL_COLORS = {
   '--gn-ink': '#f4f4f5',
   '--gn-muted': 'rgba(244, 244, 245, 0.62)'
 };
@@ -129,8 +126,7 @@ const SIZES: Record<Size, Record<string, string>> = {
 };
 
 const ROOT = 'gooey-nav relative inline-flex max-w-full text-[length:var(--gn-font)] leading-[1.2]';
-const FRAMED =
-  'rounded-full p-[var(--gn-pad)] backdrop-blur-[20px] backdrop-saturate-[1.6] [background:var(--gn-frame)] [box-shadow:var(--gn-frame-shadow)]';
+const FRAMED = 'rounded-full p-[var(--gn-pad)]';
 const LIST_BASE = 'm-0 flex list-none flex-wrap gap-[var(--gn-gap)] p-0';
 const LIST = `relative ${LIST_BASE}`;
 const OVERLAY = `${LIST_BASE} pointer-events-none invisible absolute inset-0 text-[var(--gn-active-ink)] [clip-path:inset(100%)]`;
@@ -139,8 +135,6 @@ const LINK_BASE =
 const LINK = `${LINK_BASE} cursor-pointer text-[var(--gn-muted)] transition-colors duration-200 [-webkit-tap-highlight-color:transparent] group-data-[active]:text-[var(--gn-ink)] hover:text-[var(--gn-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gn-ink)]`;
 const GHOST = `${LINK_BASE} text-inherit`;
 const ICON = 'inline-flex flex-none [&_svg]:h-[1.15em] [&_svg]:w-[1.15em]';
-const RIM =
-  'pointer-events-none absolute inset-0 rounded-[inherit] [box-shadow:inset_0_0_0_1px_var(--gn-frame-edge),inset_0_1px_0_var(--gn-frame-highlight)]';
 
 const DEFAULT_ITEMS: GooeyNavItem[] = [
   { label: 'Home', href: '#' },
@@ -921,14 +915,14 @@ const GooeyNav = ({
       style={
         {
           ...(SIZES[size] ?? SIZES.md),
-          ...FRAME_COLORS,
+          ...LABEL_COLORS,
           '--gn-pill': pillColor,
           '--gn-active-ink': textColor,
           ...style
         } as CSSProperties
       }
     >
-      {frame && <span className={RIM} />}
+      {frame && <NavGlassSurface />}
       <div ref={stageRef} className="relative max-w-full">
         <canvas ref={canvasRef} className="pointer-events-none absolute left-0 top-0" data-gooey-canvas aria-hidden="true" />
         <span
