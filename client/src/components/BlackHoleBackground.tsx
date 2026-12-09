@@ -27,6 +27,8 @@ const classic = {
   paused: false,
   dpr: 2,
 } as const;
+const desktopPixelBudget = 960_000;
+const mobilePixelBudget = 560_000;
 
 const vertexSource = `
   attribute vec2 a_position;
@@ -117,7 +119,12 @@ const fragmentSource = `
     // Keep the opposite image soft and let moving highlights expose parts of the bend.
     float primaryPath = smoothstep(-0.055, 0.105, direction * p.y);
     float grain = smoke(vec2(source.x * 10.0 - drift, flow * 19.0 + p.x * 2.0));
+    float fineSmoke = noise(vec2(source.x * 32.0 - drift * 1.15, flow * 68.0 + p.x * 3.0)) - 0.5;
     float beam = band(flow, spread) * (0.13 + 0.94 * outer) * sqrt(u_contrast / 3.0);
+    // A grazing view compresses one edge of the sheet into a narrow bright fold.
+    float grazing = 0.5 + 0.5 * sin(drift * 0.82 + direction * 1.4 - source.x * 3.2);
+    float fold = band(flow - direction * spread * (0.48 + 0.12 * grain),
+      spread * mix(0.16, 0.38, outer)) * grazing * grazing;
     float haze = band(flow, spread * (1.45 + 0.9 * u_bloom)) * (0.10 + 0.17 * outer) * u_bloom;
     float nearLens = band(p.x - u_orbSize * 0.32 * sin(drift * 0.69 + direction), 0.105);
     float orbitAngle = atan(p.y, p.x + 0.00001);
@@ -126,7 +133,9 @@ const fragmentSource = `
       * (0.5 + 0.5 * particles) * (u_glow * 4.25);
     float pathStrength = mix(mix(0.10, 0.81, outer), 1.0, primaryPath);
     float openArc = mix(0.52, 1.0, smoothstep(0.07, 0.34, sideways));
-    return strength * pathStrength * openArc * ((beam + haze) * (0.91 + grain * 0.15) + glints);
+    float beamDetail = 0.91 + grain * 0.15 + fineSmoke * 0.04;
+    return strength * pathStrength * openArc * (beam * beamDetail + haze * (beamDetail + fineSmoke * 0.09)
+      + fold * mix(0.85, 0.22, outer) + glints);
   }
 
   float curledWisp(vec2 p, float phase) {
@@ -162,7 +171,9 @@ const fragmentSource = `
     float level = ribbonLevel(phase);
     float upperBias = max(1.0 - smoothstep(2.45, 3.36, phase), smoothstep(4.70, 5.92, phase));
     float upperStrength = level * mix(0.16, 1.0, upperBias);
-    float lowerStrength = level * mix(0.86, 0.29, upperBias);
+    // The lower image catches the returning light first, then recedes as the upper sheet fills.
+    float returning = smoothstep(3.48, 4.23, phase) * (1.0 - smoothstep(4.55, 5.5, phase));
+    float lowerStrength = max(level * mix(0.86, 0.29, upperBias), returning * 0.82);
     float upperLight = stream(p, -1.0, upperStrength, drift, pull);
     float lowerLight = stream(p, 1.0, lowerStrength, -drift - 1.9, pull);
 
@@ -181,7 +192,9 @@ const fragmentSource = `
 
     float wisps = curledWisp(p, mod(u_time + 0.24, cycle)) +
       curledWisp(-p, mod(u_time - 0.19, cycle)) * 0.76;
-    float brightness = clamp((upperLight + lowerLight + wisps) * outside + reflection, 0.0, 1.0);
+    float exposure = (upperLight + lowerLight + wisps) * outside + reflection;
+    // Roll off the highlights so the brightest ribbons retain their fine detail.
+    float brightness = min(exposure, 0.70) + 0.30 * (1.0 - exp(-max(exposure - 0.70, 0.0) * 4.2));
     float opacity = smoothstep(0.003, 1.0, brightness);
     vec3 colorCycle = 0.94 + 0.06 * cos(u_time * u_colorSpeed + u_colorShift);
     vec3 smokeColor = mix(vec3(0.55, 0.57, 0.61) * colorCycle, u_edgeColor, u_tint);
@@ -189,7 +202,10 @@ const fragmentSource = `
     vec3 whiteHot = mix(coreColor, vec3(0.15, 0.14, 0.21), u_light);
     vec3 coolSmoke = mix(smokeColor, vec3(0.29, 0.33, 0.44), u_light);
     vec3 color = mix(coolSmoke, whiteHot, smoothstep(0.04, 0.78, brightness));
-    float alpha = opacity * mix(1.0, 0.6, u_light) * u_opacity * u_intro;
+    // Dither the glow at sub-visible intensity to smooth dark gradient steps.
+    float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) - 0.5;
+    float alpha = (opacity + dither * opacity * (1.0 - opacity) * 0.012)
+      * mix(1.0, 0.6, u_light) * u_opacity * u_intro;
     gl_FragColor = vec4(color * alpha, alpha);
   }
 `;
@@ -302,7 +318,8 @@ export default function BlackHoleBackground() {
       if (dirty) {
         const { clientWidth: width, clientHeight: height } = layer;
         if (!width || !height) return;
-        const scale = Math.min(window.devicePixelRatio || 1, classic.dpr, Math.sqrt(470_000 / (width * height)));
+        const budget = width < 640 ? mobilePixelBudget : desktopPixelBudget;
+        const scale = Math.min(window.devicePixelRatio || 1, classic.dpr, Math.sqrt(budget / (width * height)));
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
