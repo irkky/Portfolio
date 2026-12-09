@@ -1,4 +1,4 @@
-import type { PointerEvent, ReactNode } from "react";
+import { useEffect, type PointerEvent, type ReactNode } from "react";
 import { resumeDownloadUrl } from "@/lib/resume";
 import { sectionHref } from "@/lib/portfolioSections";
 import { SectionLink } from "@/components/SectionLink";
@@ -6,7 +6,7 @@ import { ArrowDownToLine, ArrowRight, Code, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, useReducedMotion } from "framer-motion";
 import BlurText from "@/components/BlurText";
-import NeuralASCIIBackground from "@/components/NeuralASCIIBackground";
+import BlackHoleBackground from "@/components/BlackHoleBackground";
 import { usePortfolioInitialization } from "@/components/PortfolioInitialization";
 import "./Home.css";
 
@@ -38,12 +38,20 @@ export default function Home() {
   const { pending, onHeroPaint } = usePortfolioInitialization();
   const heroContent = pending && !reducedMotion ? { opacity: 0, y: 12 } : { opacity: 1, y: 0 };
 
+  useEffect(() => {
+    if (!onHeroPaint) return;
+    // Let the hero layout paint before reporting the readiness milestone.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(onHeroPaint);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [onHeroPaint]);
+
   return (
     <div>
       {/* Hero Section */}
       <section className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
-        <NeuralASCIIBackground onFirstPaint={onHeroPaint} />
-        <div aria-hidden="true" className="hero-ascii-veil pointer-events-none absolute inset-0" />
+        <BlackHoleBackground />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-3xl mx-auto">
             <BlurText

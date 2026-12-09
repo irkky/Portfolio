@@ -1,24 +1,3 @@
-.hero-ascii-veil {
-  background: radial-gradient(
-    ellipse min(37rem, 49vw) min(17rem, 37vh) at 50% 50%,
-    color-mix(in srgb, var(--background) 95%, transparent) 8%,
-    color-mix(in srgb, var(--background) 82%, transparent) 45%,
-    color-mix(in srgb, var(--background) 38%, transparent) 78%,
-    transparent 100%
-  );
-}
-
-@media (max-width: 639px) {
-  .hero-ascii-veil {
-    background: radial-gradient(
-      ellipse 66vw 17rem at 50% 43%,
-      color-mix(in srgb, var(--background) 91%, transparent) 8%,
-      color-mix(in srgb, var(--background) 68%, transparent) 49%,
-      transparent 100%
-    );
-  }
-}
-
 .hero-cta {
   transition:
     background-color 220ms ease,
@@ -65,5 +44,49 @@
 
   .hero-cta-area:hover .hero-cta-arrow-down {
     translate: 0 3px;
+  }
+}
+.hero-black-hole {
+  --hole-y: 50%;
+  --hole-radius: min(20vh, 20vw);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-black-hole canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-black-hole:not([data-renderer]) {
+  background:
+    radial-gradient(circle at 50% var(--hole-y),
+      var(--background) calc(var(--hole-radius) - 2px),
+      color-mix(in srgb, var(--foreground) 26%, var(--background)) var(--hole-radius),
+      transparent calc(var(--hole-radius) + 3px)),
+    radial-gradient(ellipse 78% 12% at 50% var(--hole-y),
+      color-mix(in srgb, var(--foreground) 36%, transparent),
+      transparent);
+}
+
+.hero-black-hole::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 39% 43% at 50% 49%,
+    color-mix(in srgb, var(--background) 76%, transparent) 18%,
+    transparent 100%);
+  content: "";
+}
+
+@media (max-width: 639px) {
+  .hero-black-hole {
+    --hole-y: 28%;
+  }
+
+  .hero-black-hole::after {
+    background: linear-gradient(to bottom, transparent 14%, color-mix(in srgb, var(--background) 83%, transparent) 47%, transparent 86%);
   }
 }
