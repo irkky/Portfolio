@@ -1,0 +1,134 @@
+.nav-clock {
+  flex: 0 0 auto;
+  --digit-width: 11px;
+  --digit-height: 24px;
+  --digit-font: 14px;
+  --digit-gap: 1px;
+  --colon-width: 4px;
+  --fold-out: 200ms;
+  --fold-in: 245ms;
+}
+
+.nav-clock-time,
+.nav-clock-display {
+  display: flex;
+  align-items: center;
+}
+
+.nav-clock-time {
+  color: #fff;
+  font: 700 var(--digit-font) / 1 ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-clock-display { gap: var(--digit-gap); }
+.nav-clock-colon { width: var(--colon-width); text-align: center; color: #b6b6b6; }
+
+.nav-clock-digit {
+  --top-surface: #2a2a2a;
+  --bottom-surface: #202020;
+  position: relative;
+  width: var(--digit-width);
+  height: var(--digit-height);
+  border-radius: 3px;
+  perspective: 85px;
+  background: linear-gradient(var(--top-surface) 50%, var(--bottom-surface) 50%);
+  box-shadow: 0 0 0 1px #353535, 0 2px 3px #000a;
+}
+
+.nav-clock-digit::after {
+  position: absolute;
+  z-index: 3;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: rgb(0 0 0 / 46%);
+  pointer-events: none;
+  content: "";
+}
+
+/* Both flaps use the same full-height glyph as the resting card. */
+.nav-clock-glyph {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--digit-height);
+  display: grid;
+  place-items: center;
+}
+
+.nav-clock-half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.nav-clock-top {
+  top: 0;
+  transform-origin: center bottom;
+  border-radius: 3px 3px 0 0;
+  background: var(--top-surface);
+}
+
+.nav-clock-bottom {
+  bottom: 0;
+  transform-origin: center top;
+  border-radius: 0 0 3px 3px;
+  background: var(--bottom-surface);
+}
+
+.nav-clock-bottom > .nav-clock-glyph { top: -100%; }
+
+.nav-clock-flaps {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: nav-clock-settle calc(var(--fold-out) + var(--fold-in)) step-end both;
+}
+
+.nav-clock-top-fold {
+  animation: nav-clock-fold-out var(--fold-out) cubic-bezier(.45, .04, .78, .48) both;
+}
+
+.nav-clock-bottom-fold {
+  animation: nav-clock-fold-in var(--fold-in) var(--fold-out) cubic-bezier(.18, .65, .34, 1) both;
+}
+
+@keyframes nav-clock-fold-out {
+  from { transform: rotateX(0deg); }
+  to { transform: rotateX(-90deg); filter: brightness(0.75); }
+}
+
+@keyframes nav-clock-fold-in {
+  from { transform: rotateX(90deg); filter: brightness(0.75); }
+  to { transform: rotateX(0deg); }
+}
+
+@keyframes nav-clock-settle {
+  to { visibility: hidden; }
+}
+
+@media (min-width: 375px) and (max-width: 767px), (min-width: 840px) {
+  .nav-clock {
+    --digit-width: 16px;
+    --digit-height: 28px;
+    --digit-font: 17px;
+    --digit-gap: 2px;
+    --colon-width: 5px;
+  }
+}
+
+@media (min-width: 500px) and (max-width: 767px), (min-width: 1120px) {
+  .nav-clock {
+    --digit-width: 24px;
+    --digit-height: 34px;
+    --digit-font: 22px;
+    --digit-gap: 3px;
+    --colon-width: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-clock-flaps { display: none; }
+}

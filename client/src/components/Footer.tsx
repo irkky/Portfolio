@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { clearCardLight, trackCardLight } from "@/lib/cardLighting";
-import FooterClock, { bengaluruYear } from "./FooterClock";
 import SignatureTextPressure from "./SignatureTextPressure";
 import "./Footer.css";
 
@@ -12,9 +10,7 @@ const expertise = [
   "Deep Learning",
 ];
 
-export default function Footer() {
-  const [year, setYear] = useState(() => bengaluruYear(new Date()));
-
+export default function Footer({ year }: { year: string }) {
   return (
     <footer className="signature-footer" aria-label="Portfolio">
       <div className="signature-shell" onPointerMove={trackCardLight} onPointerLeave={clearCardLight} onPointerCancel={clearCardLight}>
@@ -25,8 +21,6 @@ export default function Footer() {
         <blockquote className="signature-quote">
           <p>“The future isn't something we predict. It's something we engineer.”</p>
         </blockquote>
-        <FooterClock onYearChange={setYear} />
-
         <div className="signature-expertise">
           <h3>Expertise</h3>
           <ul>

@@ -2,9 +2,10 @@ import Navigation from "./Navigation";
 import Footer from "./Footer";
 import ScrollNavigation from "./ScrollNavigation";
 import { PortfolioGlowCursor } from "./GlowCursor";
+import { bengaluruYear } from "./BengaluruClock";
 import PortfolioAssistant from "./assistant/PortfolioAssistant";
 import { useLocation } from "wouter";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { portfolioSections } from "@/lib/portfolioSections";
 
 interface LayoutProps {
@@ -13,6 +14,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const [pathname] = useLocation();
+  const [year, setYear] = useState(() => bengaluruYear(new Date()));
   const contentRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -50,12 +52,12 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PortfolioGlowCursor />
-      <Navigation />
+      <Navigation onYearChange={setYear} />
       <main id="portfolio-main" ref={contentRef} className="pt-16" tabIndex={-1}>
         {children}
       </main>
       <ScrollNavigation key={pathname} contentRef={contentRef} />
-      <Footer />
+      <Footer year={year} />
       <PortfolioAssistant />
     </div>
   );

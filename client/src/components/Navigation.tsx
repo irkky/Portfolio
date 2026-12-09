@@ -7,10 +7,11 @@ import GooeyNav from "./GooeyNav";
 import RkkyLogo from "./RkkyLogo";
 import { SectionLink } from "./SectionLink";
 import PortfolioCommandPalette from "./PortfolioCommandPalette";
+import BengaluruClock from "./BengaluruClock";
 
 const navItems = portfolioSections.map(({ id, label }) => ({ id, label, href: sectionHref(id) }));
 
-export default function Navigation() {
+export default function Navigation({ onYearChange }: { onYearChange: (year: string) => void }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
@@ -40,7 +41,7 @@ export default function Navigation() {
               items={navItems}
               activeIndex={activeIndex}
               size="md"
-              className="max-lg:![--gn-x:12px]"
+              className="max-lg:![--gn-x:10px]"
               particleCount={15}
               spread={56}
               animationTime={600}
@@ -53,6 +54,7 @@ export default function Navigation() {
           </div>
           
           <div className="flex items-center gap-1 md:justify-self-end">
+            <BengaluruClock onYearChange={onYearChange} />
             <PortfolioCommandPalette onOpen={closeMobileMenu} />
             <button 
               type="button"

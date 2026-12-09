@@ -42,8 +42,6 @@
 .signature-shell[data-pointer-lit]::before { opacity: 1; }
 
 .signature-status-bar,
-.signature-clock-label,
-.signature-clock-zone,
 .signature-expertise h3,
 .signature-brand-meta {
   font-family: var(--signature-mono);
@@ -74,90 +72,6 @@
   line-height: 1.32;
   text-wrap: balance;
 }
-
-.signature-clock {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: clamp(0.65rem, 2vw, 1.1rem);
-  padding: clamp(0.65rem, 1.5vw, 0.9rem);
-  border: 1px solid var(--border);
-  border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-}
-
-.signature-clock-face {
-  position: relative;
-  width: clamp(2.35rem, 5vw, 3.25rem);
-  aspect-ratio: 1;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--background) 88%, var(--card));
-}
-
-.signature-clock-mark,
-.signature-clock-hand {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 2px;
-}
-
-.signature-clock-mark::before {
-  position: absolute;
-  top: 4px;
-  width: 100%;
-  height: 4px;
-  border-radius: 1px;
-  background: var(--muted-foreground);
-  opacity: 0.5;
-  content: "";
-}
-
-.signature-clock-mark:nth-child(3n + 1)::before {
-  height: 6px;
-  opacity: 0.9;
-}
-
-.signature-clock-hand::before {
-  position: absolute;
-  bottom: 50%;
-  width: 100%;
-  height: 30%;
-  border-radius: 2px;
-  background: var(--foreground);
-  content: "";
-}
-
-.signature-clock-hour { width: 3px; }
-.signature-clock-hour::before { height: 22%; }
-.signature-clock-second { width: 1px; }
-.signature-clock-second::before { background: var(--primary); height: 36%; }
-
-.signature-clock-pin {
-  position: absolute;
-  inset: 0;
-  width: 5px;
-  height: 5px;
-  margin: auto;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
-.signature-clock-label { color: var(--primary); font-size: 0.63rem; text-transform: uppercase; }
-.signature-clock-details { text-align: end; }
-.signature-clock-location { font-size: 0.77rem; font-weight: 650; }
-.signature-clock-time {
-  display: block;
-  font-family: var(--signature-mono);
-  font-size: clamp(1rem, 2.3vw, 1.55rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 550;
-  line-height: 1.3;
-}
-
-.signature-clock-date { color: var(--muted-foreground); font-size: 0.73rem; margin-block-start: 0.2rem; }
-.signature-clock-zone { color: var(--primary); font-size: 0.61rem; letter-spacing: 0.025em; margin-block-start: 0.15rem; }
 
 .signature-expertise {
   display: flex;
@@ -282,14 +196,6 @@
   }
 
   .signature-letter-grid { font-size: 18cqw; }
-}
-
-@media (max-width: 300px) {
-  .signature-clock-details {
-    grid-column: 2 / -1;
-    padding-block-start: 0.4rem;
-    text-align: start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce), (any-hover: none) {

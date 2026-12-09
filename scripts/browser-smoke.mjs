@@ -414,9 +414,11 @@ try {
   await check(`(() => {
     const search = ${paletteTrigger};
     const menu = document.querySelector('button[aria-controls="mobile-navigation"]');
-    return search.nextElementSibling === menu && search.getBoundingClientRect().right <= menu.getBoundingClientRect().left &&
+    const clock = document.querySelector('.nav-clock');
+    return clock.nextElementSibling === search && clock.getBoundingClientRect().right <= search.getBoundingClientRect().left &&
+      search.nextElementSibling === menu && search.getBoundingClientRect().right <= menu.getBoundingClientRect().left &&
       menu.getBoundingClientRect().right <= innerWidth;
-  })()`, "Search and Menu fit on mobile without a theme toggle");
+  })()`, "The clock, Search, and Menu fit side by side on mobile");
   await check(`matchMedia("(prefers-color-scheme: light)").matches && document.documentElement.classList.contains("dark") &&
     getComputedStyle(document.body).backgroundColor === "rgb(0, 0, 0)"`, "The site stays black with a saved light theme and a light system preference");
   await call("Emulation.setDeviceMetricsOverride", { width: 768, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -424,7 +426,7 @@ try {
     const nav = document.querySelector(".gooey-nav");
     const pills = nav.getBoundingClientRect();
     return Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
-      pills.right <= ${paletteTrigger}.getBoundingClientRect().left &&
+      pills.right <= document.querySelector('.nav-clock').getBoundingClientRect().left &&
       getComputedStyle(nav).getPropertyValue("--gn-pill").trim() === "#f4f4f5";
   })()`, "Desktop navigation stays centered and the active pill stays white");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -437,22 +439,34 @@ try {
     return footer.height < innerHeight * 0.85 && Math.abs((shell.left + shell.right) - (footer.left + footer.right)) < 2 &&
       wordmark.width >= shell.width * 0.85 && Math.abs(footer.bottom - innerHeight) < 2;
   })()`, "The Digital Signature is compact and centered on desktop");
-  const clock = `document.querySelector('.signature-clock-time')`;
+  const clock = `document.querySelector('.nav-clock-time')`;
   const displayedTime = await evaluate(`${clock}.dateTime`);
-  await until(() => evaluate(`${clock}.dateTime !== ${JSON.stringify(displayedTime)}`), "The footer clock did not tick");
+  await until(() => evaluate(`${clock}.dateTime !== ${JSON.stringify(displayedTime)}`), "The navbar clock did not tick");
   await check(`(() => {
     const instant = new Date(${clock}.dateTime);
     const timeZone = 'Asia/Kolkata';
     const expected = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(instant);
-    const [h, m, s] = expected.split(':').map(Number);
-    const angle = name => parseFloat(document.querySelector('.signature-clock-' + name).style.transform.slice(7));
-    const date = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'long', day: 'numeric', month: 'short' }).format(instant);
     const year = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric' }).format(instant);
-    return ${clock}.textContent === expected && document.querySelector('.signature-clock-date').textContent === date &&
-      angle('second') === s * 6 && angle('minute') === m * 6 + s / 10 &&
-      Math.abs(angle('hour') - ((h % 12) * 30 + m / 2 + s / 120)) < 0.001 &&
+    const digits = [...document.querySelectorAll('.nav-clock-digit')];
+    return !document.querySelector('footer .nav-clock') &&
+      ${clock}.querySelector('.sr-only').textContent === 'Bengaluru time ' + expected &&
+      digits.length === 6 && digits.map(digit => digit.dataset.digit).join('') === expected.replaceAll(':', '') &&
+      document.querySelectorAll('.nav-clock-colon').length === 2 &&
       document.querySelector('.signature-base').textContent.includes(year);
-  })()`, "The footer clock, calendar, and copyright share Bengaluru time");
+  })()`, "The six navbar cards show Bengaluru time and the footer uses the same local year");
+  await check(`new Promise(resolve => {
+    const display = document.querySelector('.nav-clock-display');
+    const digits = [...display.querySelectorAll('.nav-clock-digit')];
+    const previous = digits.map(digit => digit.dataset.digit);
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      clearTimeout(timeout);
+      resolve(digits.some((digit, index) => digit.dataset.digit !== previous[index]) &&
+        digits.every((digit, index) => Boolean(digit.querySelector('.nav-clock-flaps')) === (digit.dataset.digit !== previous[index])));
+    });
+    const timeout = setTimeout(() => { observer.disconnect(); resolve(false); }, 2200);
+    observer.observe(display, { subtree: true, attributes: true, attributeFilter: ['data-digit'] });
+  })`, "Only digits that change get animated flaps");
 
   await evaluate(`document.fonts.load('850 96px "Signature Roboto Flex"', 'RISHABH.')`);
   const wordmarkPoint = await evaluate(`(() => {
@@ -477,11 +491,9 @@ try {
   await evaluate(`document.querySelector('.signature-brand').scrollIntoView({ block: 'center', behavior: 'instant' })`);
   const compactFooter = `document.querySelector('.signature-footer').scrollWidth === document.querySelector('.signature-footer').clientWidth &&
     getComputedStyle(document.querySelector('.signature-shell'), '::before').display === 'none' &&
-    document.querySelector('.signature-clock').scrollWidth === document.querySelector('.signature-clock').clientWidth &&
-    document.querySelector('.signature-clock-zone').textContent.includes('UTC+05:30') &&
     document.querySelector('.signature-wordmark .sr-only').textContent === 'RISHABH.'`;
   await until(() => evaluate(compactFooter), "The compact footer did not settle within the viewport");
-  await check(compactFooter, "The footer and split clock fit at 320 px and respect reduced motion");
+  await check(compactFooter, "The footer fits at 320 px and respects reduced motion");
   await navigate("/projects/legalmate", "LegalMate");
   await evaluate(`document.querySelector('.signature-top').scrollIntoView({ block: 'center', behavior: 'instant' }); document.querySelector('.signature-top').focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
