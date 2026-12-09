@@ -1,6 +1,7 @@
 import Navigation from "./Navigation";
 import Footer from "./Footer";
 import ScrollNavigation from "./ScrollNavigation";
+import { PortfolioGlowCursor } from "./GlowCursor";
 import PortfolioAssistant from "./assistant/PortfolioAssistant";
 import { useLocation } from "wouter";
 import { useLayoutEffect, useRef } from "react";
@@ -48,6 +49,7 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <PortfolioGlowCursor />
       <Navigation />
       <main id="portfolio-main" ref={contentRef} className="pt-16" tabIndex={-1}>
         {children}
