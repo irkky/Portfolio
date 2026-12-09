@@ -6,7 +6,7 @@ import AssistantMarkdown from "./AssistantMarkdown";
 import { glowMove, glowReset, magnetMove, magnetReset } from "./assistantEffects";
 import "./PortfolioAssistant.css";
 
-const ReactBitsOrb = lazy(() => import("./ReactBitsOrb"));
+const CrystalizedBall = lazy(() => import("./CrystalizedBall"));
 const suggestedQuestions = [
   { label: "Explore his GenAI projects", question: "Which generative AI projects should I explore?", icon: Layers3 },
   { label: "Ask about his internship", question: "What did Rishabh do during his Python internship?", icon: BriefcaseBusiness },
@@ -48,15 +48,18 @@ function AssistantMark({ size, className }: { size: number; className?: string }
   );
 }
 
-function OrbMark({ state, active }: { state: "idle" | "thinking" | "responding"; active: boolean }) {
+function OrbMark({
+  state, active, hoverStrength = 0.45,
+}: { state: "idle" | "thinking" | "responding"; active: boolean; hoverStrength?: number }) {
   const reduced = useSyncExternalStore(subscribeMotion, prefersReduced, () => true);
-  const colors = state === "thinking" ? ["#a587ff", "#6db9fe", "#2557a5"] :
-    state === "responding" ? ["#71e8ff", "#b0baff", "#32649e"] : ["#a798ff", "#77ccff", "#303b99"];
+  const color = state === "thinking" ? "#a587ff" : state === "responding" ? "#71d8ff" : "#8baaff";
   return <span className="ai-orb" data-orb-state={state} aria-hidden="true">
     {active && !reduced && <Suspense fallback={null}>
-      <ReactBitsOrb colors={colors} speed={state === "idle" ? 0.38 : state === "thinking" ? 0.9 : 1.32}
-        intro={false} clickPulse={false} followCursor={false} rotateOnHover={false} highlight={1.1}
-        size={0.88} glow={1.18} bleed={0.5} dpr={1} forceHoverState={state !== "idle"} />
+      <CrystalizedBall preset="plasma" className="ai-crystal-ball" color={color}
+        size={0.71} particleCount={420} strands={3} fill={0.48}
+        crackle={state === "idle" ? 0.55 : 0.83} flares={0.48}
+        speed={state === "idle" ? 0.55 : state === "thinking" ? 1.05 : 1.3}
+        intro={false} interactive hoverStrength={hoverStrength} />
     </Suspense>}
     <AssistantMark className="ai-orb-mark" size={19} />
   </span>;
@@ -266,7 +269,7 @@ export default function PortfolioAssistant() {
           }}>
           {turns.length === 0 ? (
             <div className="ai-welcome">
-              <div className="ai-welcome-orb ai-enter"><OrbMark state="idle" active={open} /></div>
+              <div className="ai-welcome-orb ai-enter"><OrbMark state="idle" active={open} hoverStrength={0.65} /></div>
               <div className="ai-enter ai-welcome-text" style={{ "--ai-delay": "65ms" } as CSSProperties}>
                 <h2>Curiosity starts here.</h2>
                 <p>Explore Rishabh’s work, experience, and the ideas behind his projects.</p>
