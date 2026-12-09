@@ -234,6 +234,8 @@
 .ai-privacy { margin-block-start: .43rem; color: var(--muted-foreground); font-size: .64rem; text-align: center; }
 
 @media (max-width: 599px) {
+  .ai-launcher { width: 55px; height: 55px; justify-content: center; padding: 0; }
+  .ai-launcher-label { display: none; }
   .ai-panel { inset: var(--ai-vv-top, 0px) 0 auto; width: 100%; height: var(--ai-vv-height, 100dvh); border: 0; border-radius: 0; }
   .ai-header { padding: max(.65rem, env(safe-area-inset-top)) 3.6rem .65rem .75rem; }
   .ai-header-actions { gap: 0; }
