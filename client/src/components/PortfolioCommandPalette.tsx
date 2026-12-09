@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, Check, Download, FolderOpen, Monitor, Moon, Search, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ArrowRight, ArrowUpRight, Download, FolderOpen, Search } from "lucide-react";
 import { useLocation } from "wouter";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { projects } from "@/data/projects";
@@ -18,17 +17,10 @@ const sectionKeywords = {
   contact: ["email", "message", "get in touch"],
 };
 
-const themeCommands = [
-  { value: "light", label: "Light theme", icon: Sun },
-  { value: "dark", label: "Dark theme", icon: Moon },
-  { value: "system", label: "System theme", icon: Monitor },
-];
-
 export default function PortfolioCommandPalette({ onOpen }: { onOpen: () => void }) {
   const [open, setOpen] = useState(false);
   const [visualHeight, setVisualHeight] = useState<number>();
   const [pathname, navigate] = useLocation();
-  const { theme, setTheme } = useTheme();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const afterClose = useRef<(() => void) | null>(null);
@@ -182,15 +174,6 @@ export default function PortfolioCommandPalette({ onOpen }: { onOpen: () => void
               <Icon aria-hidden />
               <span>{label}</span>
               <ArrowUpRight className="palette-external-icon ml-auto" aria-hidden />
-            </CommandItem>
-          ))}
-        </CommandGroup>
-        <CommandGroup heading="Appearance">
-          {themeCommands.map(({ value, label, icon: Icon }) => (
-            <CommandItem key={value} value={label} keywords={["appearance", "color scheme", "mode"]} onSelect={() => { setTheme(value); setOpen(false); }}>
-              <Icon aria-hidden />
-              <span>{label}</span>
-              {theme === value && <><Check className="ml-auto" aria-hidden /><span className="sr-only">Current theme</span></>}
             </CommandItem>
           ))}
         </CommandGroup>

@@ -2,7 +2,6 @@ import { Switch, Route } from "wouter";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "./components/ui/toaster";
 import { TooltipProvider } from "./components/ui/tooltip";
-import { ThemeProvider } from "./components/ui/theme-provider";
 import Layout from "./components/Layout";
 import PortfolioInitialization from "./components/PortfolioInitialization";
 import CaseStudy from "./pages/CaseStudy";
@@ -24,16 +23,14 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider>
-          <PortfolioInitialization>
-            <Toaster />
-            <Router />
-          </PortfolioInitialization>
-        </TooltipProvider>
-      </MotionConfig>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <TooltipProvider>
+        <PortfolioInitialization>
+          <Toaster />
+          <Router />
+        </PortfolioInitialization>
+      </TooltipProvider>
+    </MotionConfig>
   );
 }
 

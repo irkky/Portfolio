@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root, .dark {
+:root {
   color-scheme: dark;
   --background: #000000;
   --surface: #0d0d0d;
@@ -25,30 +25,6 @@
   --destructive-foreground: #ffffff;
   --ring: #b6caff;
   --radius: 1rem;
-}
-
-.light {
-    color-scheme: light;
-    --background: #f5eedf;
-    --surface: #ede4d1;
-    --foreground: #16243c;
-    --muted: #eee5d4;
-    --muted-foreground: #4d5360;
-    --popover: #faf3e4;
-    --popover-foreground: #16243c;
-    --card: #fbf5e9;
-    --card-foreground: #16243c;
-    --border: #d5c7ae;
-    --input: #9a8971;
-    --primary: #2554a7;
-    --primary-foreground: #ffffff;
-    --secondary: #ebdfc6;
-    --secondary-foreground: #182a46;
-    --accent: #ebe1f0;
-    --accent-foreground: #312457;
-    --destructive: #ad273c;
-    --destructive-foreground: #ffffff;
-    --ring: #315fbb;
 }
 
 @layer base {

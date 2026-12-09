@@ -48,7 +48,6 @@ const fragmentSource = `
   uniform vec2 u_pointer;
   uniform float u_pull;
   uniform float u_time;
-  uniform float u_light;
   uniform float u_intro;
   uniform float u_zoom;
   uniform float u_particleCount;
@@ -199,13 +198,11 @@ const fragmentSource = `
     vec3 colorCycle = 0.94 + 0.06 * cos(u_time * u_colorSpeed + u_colorShift);
     vec3 smokeColor = mix(vec3(0.55, 0.57, 0.61) * colorCycle, u_edgeColor, u_tint);
     vec3 coreColor = mix(colorCycle, u_coreColor, u_tint);
-    vec3 whiteHot = mix(coreColor, vec3(0.15, 0.14, 0.21), u_light);
-    vec3 coolSmoke = mix(smokeColor, vec3(0.29, 0.33, 0.44), u_light);
-    vec3 color = mix(coolSmoke, whiteHot, smoothstep(0.04, 0.78, brightness));
+    vec3 color = mix(smokeColor, coreColor, smoothstep(0.04, 0.78, brightness));
     // Dither the glow at sub-visible intensity to smooth dark gradient steps.
     float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) - 0.5;
     float alpha = (opacity + dither * opacity * (1.0 - opacity) * 0.012)
-      * mix(1.0, 0.6, u_light) * u_opacity * u_intro;
+      * u_opacity * u_intro;
     gl_FragColor = vec4(color * alpha, alpha);
   }
 `;
@@ -265,7 +262,6 @@ export default function BlackHoleBackground() {
     const pointer = gl.getUniformLocation(program, "u_pointer");
     const pullAmount = gl.getUniformLocation(program, "u_pull");
     const time = gl.getUniformLocation(program, "u_time");
-    const light = gl.getUniformLocation(program, "u_light");
     const intro = gl.getUniformLocation(program, "u_intro");
     const shaderSettings = {
       zoom: classic.zoom,
@@ -325,7 +321,6 @@ export default function BlackHoleBackground() {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
         gl.uniform2f(center, 0.5, width < 640 ? 0.28 : 0.5);
-        gl.uniform1f(light, Number(document.documentElement.classList.contains("light")));
       }
 
       if (dirty || !previous || timestamp - previous >= 32) {
@@ -373,8 +368,6 @@ export default function BlackHoleBackground() {
     viewport.observe(hero);
     const size = new ResizeObserver(refresh);
     size.observe(layer);
-    const theme = new MutationObserver(refresh);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     motion.addEventListener("change", () => {
       previous = 0;
       refresh();
@@ -409,7 +402,6 @@ export default function BlackHoleBackground() {
       events.abort();
       viewport.disconnect();
       size.disconnect();
-      theme.disconnect();
       gl.deleteBuffer(triangle);
       gl.deleteProgram(program);
       delete layer.dataset.renderer;

@@ -406,44 +406,27 @@ try {
   await check(`fetch(paletteLinks[0]).then(response =>
     response.ok && response.headers.get('content-type')?.startsWith('application/pdf'))`, "The résumé download resolves to the public PDF");
   await openPalette();
-  await searchPalette("light theme", "Light theme");
-  await choosePaletteItem("Light theme");
-  await until(() => evaluate(`document.documentElement.classList.contains('light')`), "The Light theme command did not switch the theme");
-  await navigate("/?theme-check#profile", "My Journey", "/#profile");
-  await openPalette();
-  await check(`document.documentElement.classList.contains('light') &&
-    getComputedStyle(document.body).backgroundColor === 'rgb(245, 238, 223)' &&
-    getComputedStyle(${palette}).backgroundColor === 'rgb(250, 243, 228)'`, "The cream light theme persists and styles the page and command palette");
-  await searchPalette("system theme", "System theme");
-  await choosePaletteItem("System theme");
-  await until(() => evaluate(`document.documentElement.classList.contains('dark') && localStorage.getItem('theme') === 'system'`), "System theme did not follow the browser preference");
-  await check(`document.documentElement.classList.contains('dark')`, "The palette can restore the system appearance");
+  await check(`![...${palette}.querySelectorAll("[cmdk-item]")].some(item => /^(light|dark|system) theme$/i.test(item.dataset.value))`, "The command palette has no theme commands");
+  await evaluate("localStorage.setItem('theme', 'light')");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
   await call("Emulation.setDeviceMetricsOverride", { width: 320, height: 540, deviceScaleFactor: 1, mobile: false });
-  await evaluate(`${paletteTrigger}.nextElementSibling.click()`);
-  await until(() => evaluate(`document.documentElement.classList.contains('light') && ${paletteTrigger}.nextElementSibling.getAttribute('aria-label') === 'Switch to dark theme'`), "The navbar theme button did not switch to light");
+  await navigate("/?theme-check#home", "Hi, I'm", "/#home");
   await check(`(() => {
-    const toggle = ${paletteTrigger}.nextElementSibling.getBoundingClientRect();
-    const search = ${paletteTrigger}.getBoundingClientRect();
-    const menu = document.querySelector('button[aria-controls="mobile-navigation"]').getBoundingClientRect();
-    return toggle.width >= 44 && toggle.height >= 44 && search.right <= toggle.left &&
-      toggle.right <= menu.left && menu.right <= innerWidth;
-  })()`, "The mobile theme button fits between Search and Menu");
+    const search = ${paletteTrigger};
+    const menu = document.querySelector('button[aria-controls="mobile-navigation"]');
+    return search.nextElementSibling === menu && search.getBoundingClientRect().right <= menu.getBoundingClientRect().left &&
+      menu.getBoundingClientRect().right <= innerWidth;
+  })()`, "Search and Menu fit on mobile without a theme toggle");
+  await check(`matchMedia("(prefers-color-scheme: light)").matches && document.documentElement.classList.contains("dark") &&
+    getComputedStyle(document.body).backgroundColor === "rgb(0, 0, 0)"`, "The site stays black with a saved light theme and a light system preference");
   await call("Emulation.setDeviceMetricsOverride", { width: 768, height: 800, deviceScaleFactor: 1, mobile: false });
-  await navigate("/?navbar-theme-check#home", "Hi, I'm", "/#home");
   await check(`(() => {
-    const pills = document.querySelector('.gooey-nav').getBoundingClientRect();
-    return document.documentElement.classList.contains('light') &&
-      Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
-      pills.right <= ${paletteTrigger}.getBoundingClientRect().left;
-  })()`, "The navbar theme persists and desktop navigation stays centered");
-  const navPillColor = `getComputedStyle(document.querySelector('.gooey-nav')).getPropertyValue('--gn-pill').trim()`;
-  await check(`${navPillColor} === '#27272a'`, "The active navigation pill is charcoal in light mode");
-  await evaluate(`${paletteTrigger}.nextElementSibling.focus()`);
-  await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
-  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await until(() => evaluate(`document.documentElement.classList.contains('dark')`), "Keyboard activation did not switch back to dark");
-  await check(`${navPillColor} === '#f4f4f5'`, "The active navigation pill is white in dark mode");
-  await check(`document.activeElement.getAttribute('aria-label') === 'Switch to light theme'`, "The theme toggle supports keyboard activation and retains focus");
+    const nav = document.querySelector(".gooey-nav");
+    const pills = nav.getBoundingClientRect();
+    return Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
+      pills.right <= ${paletteTrigger}.getBoundingClientRect().left &&
+      getComputedStyle(nav).getPropertyValue("--gn-pill").trim() === "#f4f4f5";
+  })()`, "Desktop navigation stays centered and the active pill stays white");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [] });
   await evaluate(`document.fonts.ready.then(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))`);

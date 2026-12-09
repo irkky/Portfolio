@@ -24,7 +24,6 @@ const subscribeToMotion = (notify: () => void) => {
   return () => query.removeEventListener('change', notify);
 };
 
-type Palette = 'dark' | 'light';
 type Size = 'sm' | 'md' | 'lg';
 type Rgba = number[];
 
@@ -39,7 +38,6 @@ interface GooeyNavProps {
   initialActiveIndex?: number;
   activeIndex?: number;
   onChange?: (index: number, item: GooeyNavItem) => void;
-  theme?: Palette;
   color?: string;
   activeTextColor?: string;
   colors?: string[];
@@ -113,29 +111,16 @@ interface Pipeline {
   position: number;
 }
 
-const THEMES: Record<Palette, Record<string, string>> = {
-  dark: {
-    '--gn-frame': 'rgba(24, 24, 24, 0.86)',
-    '--gn-frame-edge': 'rgba(255, 255, 255, 0.08)',
-    '--gn-frame-highlight': 'rgba(255, 255, 255, 0.07)',
-    '--gn-frame-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
-    '--gn-ink': '#f4f4f5',
-    '--gn-muted': 'rgba(244, 244, 245, 0.62)'
-  },
-  light: {
-    '--gn-frame': 'color-mix(in srgb, var(--surface) 86%, transparent)',
-    '--gn-frame-edge': 'var(--border)',
-    '--gn-frame-highlight': 'var(--card)',
-    '--gn-frame-shadow': '0 22px 44px -22px rgba(24, 24, 27, 0.3), 0 6px 16px -10px rgba(24, 24, 27, 0.16)',
-    '--gn-ink': '#27272a',
-    '--gn-muted': 'rgba(39, 39, 42, 0.62)'
-  }
+const FRAME_COLORS = {
+  '--gn-frame': 'rgba(24, 24, 24, 0.86)',
+  '--gn-frame-edge': 'rgba(255, 255, 255, 0.08)',
+  '--gn-frame-highlight': 'rgba(255, 255, 255, 0.07)',
+  '--gn-frame-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
+  '--gn-ink': '#f4f4f5',
+  '--gn-muted': 'rgba(244, 244, 245, 0.62)'
 };
 
-const PILLS: Record<Palette, { color: string; hover: string; shadow: number }> = {
-  dark: { color: '#f4f4f5', hover: 'rgba(255, 255, 255, 0.08)', shadow: 0.4 },
-  light: { color: '#27272a', hover: 'rgba(24, 24, 27, 0.06)', shadow: 0.2 }
-};
+const PILL_COLORS = { color: '#f4f4f5', hover: 'rgba(255, 255, 255, 0.08)', shadow: 0.4 };
 
 const SIZES: Record<Size, Record<string, string>> = {
   sm: { '--gn-pad': '5px', '--gn-gap': '2px', '--gn-font': '13px', '--gn-x': '13px', '--gn-y': '7px' },
@@ -337,7 +322,6 @@ const GooeyNav = ({
   initialActiveIndex = 0,
   activeIndex,
   onChange,
-  theme = 'dark',
   color,
   activeTextColor,
   colors = [],
@@ -364,8 +348,7 @@ const GooeyNav = ({
   const engineRef = useRef<{ go: (index: number) => void; refresh: () => void } | null>(null);
   const indexRef = useRef(current);
   indexRef.current = current;
-  const palette = theme === 'light' ? 'light' : 'dark';
-  const pillColor = color || PILLS[palette].color;
+  const pillColor = color || PILL_COLORS.color;
   const pillRgb = parse(pillColor);
   const settings = {
     animationTime,
@@ -377,8 +360,8 @@ const GooeyNav = ({
     hoverEffect,
     pillRgb,
     tints: colors.map(parse),
-    hoverRgb: parse(PILLS[palette].hover),
-    shadow: PILLS[palette].shadow
+    hoverRgb: parse(PILL_COLORS.hover),
+    shadow: PILL_COLORS.shadow
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -884,7 +867,7 @@ const GooeyNav = ({
 
   useEffect(() => {
     engineRef.current?.refresh();
-  }, [pillColor, palette, gooeyness, size, frame]);
+  }, [pillColor, gooeyness, size, frame]);
 
   const textColor = activeTextColor || contrastInk(pillRgb);
 
@@ -938,7 +921,7 @@ const GooeyNav = ({
       style={
         {
           ...(SIZES[size] ?? SIZES.md),
-          ...THEMES[palette],
+          ...FRAME_COLORS,
           '--gn-pill': pillColor,
           '--gn-active-ink': textColor,
           ...style

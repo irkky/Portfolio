@@ -47,7 +47,6 @@ body:has(.ai-panel[data-state="open"]) .scroll-indicator { visibility: hidden; }
     transform: translateY(-50%);
   }
 
-  .light .scroll-indicator { --scroll-accent: #6746a0; }
 
   .scroll-indicator-percent,
   .scroll-indicator-caption {

@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
-import { useTheme } from "next-themes";
 import { useLocation } from "wouter";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useActiveSection } from "@/hooks/use-active-section";
 import { portfolioPath, portfolioSections, sectionHref } from "@/lib/portfolioSections";
 import GooeyNav from "./GooeyNav";
@@ -14,10 +13,6 @@ const navItems = portfolioSections.map(({ id, label }) => ({ id, label, href: se
 export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
-  const isLight = resolvedTheme === "light";
-  const nextTheme = isLight ? "dark" : "light";
-  const themeLabel = `Switch to ${nextTheme} theme`;
   const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
 
   const onPortfolio = portfolioPath.test(location);
@@ -44,7 +39,6 @@ export default function Navigation() {
             <GooeyNav
               items={navItems}
               activeIndex={activeIndex}
-              theme={isLight ? "light" : "dark"}
               size="md"
               className="max-lg:![--gn-x:12px]"
               particleCount={15}
@@ -60,15 +54,6 @@ export default function Navigation() {
           
           <div className="flex items-center gap-1 md:justify-self-end">
             <PortfolioCommandPalette onOpen={closeMobileMenu} />
-            <button
-              type="button"
-              aria-label={themeLabel}
-              title={themeLabel}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-              onClick={() => setTheme(nextTheme)}
-            >
-              {isLight ? <Moon size={20} aria-hidden /> : <Sun size={20} aria-hidden />}
-            </button>
             <button 
               type="button"
               aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}

@@ -57,8 +57,6 @@
   background-color: var(--black-hole-surface);
 }
 
-.light .hero-black-hole { --black-hole-surface: var(--background); }
-
 .hero-black-hole canvas {
   display: block;
   width: 100%;
