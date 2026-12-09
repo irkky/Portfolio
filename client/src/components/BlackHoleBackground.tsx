@@ -1,4 +1,32 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+
+const classic = {
+  backgroundColor: "#0a0a0a",
+  tint: false,
+  coreColor: 0xffffff,
+  edgeColor: 0x5227ff,
+  speed: 1,
+  zoom: 1.8,
+  particleCount: 13,
+  orbSize: 0.75,
+  glow: 0.08,
+  contrast: 3,
+  distanceFade: 0.35,
+  mirrorSplits: 2,
+  warp: true,
+  colorShiftR: -6,
+  colorShiftG: -6,
+  colorShiftB: -6,
+  colorSpeed: 0.20,
+  bloom: 1,
+  ringIntensity: 1,
+  opacity: 1,
+  cursorInteraction: true,
+  cursorIntensity: 1,
+  intro: true,
+  paused: false,
+  dpr: 2,
+} as const;
 
 const vertexSource = `
   attribute vec2 a_position;
@@ -19,7 +47,23 @@ const fragmentSource = `
   uniform float u_pull;
   uniform float u_time;
   uniform float u_light;
-  uniform vec3 u_edge;
+  uniform float u_intro;
+  uniform float u_zoom;
+  uniform float u_particleCount;
+  uniform float u_orbSize;
+  uniform float u_glow;
+  uniform float u_contrast;
+  uniform float u_distanceFade;
+  uniform float u_mirrorSplits;
+  uniform float u_warp;
+  uniform float u_colorSpeed;
+  uniform float u_bloom;
+  uniform float u_ringIntensity;
+  uniform float u_opacity;
+  uniform float u_tint;
+  uniform vec3 u_coreColor;
+  uniform vec3 u_edgeColor;
+  uniform vec3 u_colorShift;
 
   float noise(vec2 point) {
     vec2 cell = floor(point);
@@ -54,15 +98,35 @@ const fragmentSource = `
 
   float stream(vec2 p, float direction, float strength, float drift, float pull) {
     float sideways = abs(p.x);
-    float outer = smoothstep(0.13, 0.79, sideways);
-    float bend = direction * (0.264 - 0.044 * pull) * band(p.x, 0.43 - 0.08 * pull);
-    float flow = p.y - bend;
-    float spread = mix(0.012, 0.093, outer) * (0.43 + 0.57 * strength);
-    float grain = smoke(vec2(p.x * 8.0 - drift, flow * 18.0 + p.x * 1.7));
-    float beam = band(flow, spread) * (0.12 + 0.91 * outer);
-    float haze = band(flow, spread * 2.1) * (0.10 + 0.17 * outer);
-    float strand = band(flow - direction * (0.008 + 0.047 * outer), spread * 0.20);
-    return strength * ((beam + haze) * (0.83 + grain * 0.28) + strand * 0.26);
+    float outer = smoothstep(0.13, 0.44 + u_distanceFade, sideways);
+    float side = smoothstep(-0.38, 0.38, p.x);
+
+    // Trace the screen position back to a light sheet through an off-axis lens.
+    vec2 lens = p - vec2(0.021 * sin(drift * 0.54), direction * 0.014);
+    float lensAngle = atan(lens.y, lens.x + 0.00001);
+    float segments = 0.98 + 0.02 * cos(lensAngle * u_mirrorSplits);
+    float power = mix(0.042, 0.073, side) * (1.0 - pull * 0.31) * segments;
+    vec2 source = p - lens * (u_warp * power) / (dot(lens, lens) + 0.027);
+    float sheet = direction * mix(0.018, 0.066, 0.5 + 0.5 * sin(drift * 0.58 + side * 1.8))
+      + 0.031 * source.x;
+    float bendOffset = 0.075 * sin(drift * 0.43 + direction);
+    float extraBend = direction * u_warp * 0.088 * band(p.x - bendOffset, 0.36);
+    float flow = source.y - sheet - extraBend;
+    float spread = mix(0.025, 0.085, outer) * (0.46 + 0.54 * strength) * sqrt(3.0 / u_contrast);
+
+    // Keep the opposite image soft and let moving highlights expose parts of the bend.
+    float primaryPath = smoothstep(-0.055, 0.105, direction * p.y);
+    float grain = smoke(vec2(source.x * 10.0 - drift, flow * 19.0 + p.x * 2.0));
+    float beam = band(flow, spread) * (0.13 + 0.94 * outer) * sqrt(u_contrast / 3.0);
+    float haze = band(flow, spread * (1.45 + 0.9 * u_bloom)) * (0.10 + 0.17 * outer) * u_bloom;
+    float nearLens = band(p.x - u_orbSize * 0.32 * sin(drift * 0.69 + direction), 0.105);
+    float orbitAngle = atan(p.y, p.x + 0.00001);
+    float particles = pow(0.5 + 0.5 * cos(orbitAngle * u_particleCount - drift * 1.45), 6.0);
+    float glints = band(flow + direction * 0.006, spread * 0.36) * nearLens * primaryPath
+      * (0.5 + 0.5 * particles) * (u_glow * 4.25);
+    float pathStrength = mix(mix(0.10, 0.81, outer), 1.0, primaryPath);
+    float openArc = mix(0.52, 1.0, smoothstep(0.07, 0.34, sideways));
+    return strength * pathStrength * openArc * ((beam + haze) * (0.91 + grain * 0.15) + glints);
   }
 
   float curledWisp(vec2 p, float phase) {
@@ -81,15 +145,14 @@ const fragmentSource = `
     vec2 uv = gl_FragCoord.xy / u_resolution;
     uv.y = 1.0 - uv.y;
     vec2 aspect = u_resolution / min(u_resolution.x, u_resolution.y);
-    vec2 p = (uv - u_center - 0.018 * u_pointer) * aspect;
+    vec2 p = (uv - u_center - 0.018 * u_pointer) * aspect * (u_zoom / 1.8);
     float radius = length(p);
     float pull = u_pull;
     float horizon = 0.205 * (1.0 - 0.09 * pull);
-    float drift = u_time * 1.18;
-    float upper = smoothstep(-0.12, 0.14, -p.y);
-    float outside = smoothstep(horizon - 0.003, horizon + 0.006, radius);
+    float drift = u_time * 1.18 + (1.0 - u_intro) * 0.42;
+    float outside = smoothstep(horizon - 0.006, horizon + 0.028, radius);
     float sideways = abs(p.x);
-    float reach = aspect.x * 0.61;
+    float reach = aspect.x * 0.61 * (u_zoom / 1.8);
 
     // Sample the same beat at later times as the light travels toward either edge.
     float side = smoothstep(-0.26, 0.26, p.x);
@@ -98,25 +161,35 @@ const fragmentSource = `
     float phase = mod(clock - travel * 0.63, cycle);
     float level = ribbonLevel(phase);
     float upperBias = max(1.0 - smoothstep(2.45, 3.36, phase), smoothstep(4.70, 5.92, phase));
-    float upperLight = stream(p, -1.0, level * mix(0.16, 1.0, upperBias), drift, pull);
-    float lowerLight = stream(p, 1.0, level * mix(0.86, 0.29, upperBias), -drift - 1.9, pull);
+    float upperStrength = level * mix(0.16, 1.0, upperBias);
+    float lowerStrength = level * mix(0.86, 0.29, upperBias);
+    float upperLight = stream(p, -1.0, upperStrength, drift, pull);
+    float lowerLight = stream(p, 1.0, lowerStrength, -drift - 1.9, pull);
 
-    // The thinner ridge wraps the upper edge, with soft highlights carried along it.
-    float angle = atan(p.y, p.x + 0.00001);
-    vec2 orbit = vec2(cos(angle + drift * 0.48), sin(angle + drift * 0.48));
-    float knots = smoothstep(0.50, 0.78, smoke(orbit * 4.2 + vec2(radius * 20.0, 1.5)));
-    float crown = band(radius - (horizon + 0.047 + 0.018 * cos(angle * 3.0)), 0.018) *
-      mix(1.0 - upper, upper, upperBias) * (0.13 + knots * 0.89);
-    float ring = band(radius - horizon, 0.0018) * (0.055 + upper * 0.15);
-    float ringGlow = band(radius - horizon, 0.009) * upper * 0.10;
+    // Illuminate the central rim only where the nearby light sheets reach it.
+    float rimDistance = radius - horizon;
+    float reflection = 0.0;
+    if (abs(rimDistance) < 0.024) {
+      vec2 nearRim = p * ((horizon + 0.10) / radius);
+      float nearbyLight = stream(nearRim, -1.0, upperStrength, drift, pull) +
+        stream(nearRim, 1.0, lowerStrength, -drift - 1.9, pull);
+      float highlight = sqrt(clamp(nearbyLight, 0.0, 1.0));
+      float rimWidth = max(0.0014, 0.85 / min(u_resolution.x, u_resolution.y));
+      reflection = (band(rimDistance, rimWidth) * (0.12 + 0.82 * highlight)
+        + band(rimDistance, 0.006) * 0.16 * highlight) * u_ringIntensity;
+    }
+
     float wisps = curledWisp(p, mod(u_time + 0.24, cycle)) +
       curledWisp(-p, mod(u_time - 0.19, cycle)) * 0.76;
-    float brightness = clamp((upperLight + lowerLight + crown + wisps) * outside + ring + ringGlow, 0.0, 1.0);
+    float brightness = clamp((upperLight + lowerLight + wisps) * outside + reflection, 0.0, 1.0);
     float opacity = smoothstep(0.003, 1.0, brightness);
-    vec3 whiteHot = mix(vec3(0.99, 0.99, 1.0), vec3(0.15, 0.14, 0.21), u_light);
-    vec3 coolSmoke = mix(vec3(0.52, 0.55, 0.62), u_edge, 0.12 + u_light * 0.18);
+    vec3 colorCycle = 0.94 + 0.06 * cos(u_time * u_colorSpeed + u_colorShift);
+    vec3 smokeColor = mix(vec3(0.55, 0.57, 0.61) * colorCycle, u_edgeColor, u_tint);
+    vec3 coreColor = mix(colorCycle, u_coreColor, u_tint);
+    vec3 whiteHot = mix(coreColor, vec3(0.15, 0.14, 0.21), u_light);
+    vec3 coolSmoke = mix(smokeColor, vec3(0.29, 0.33, 0.44), u_light);
     vec3 color = mix(coolSmoke, whiteHot, smoothstep(0.04, 0.78, brightness));
-    float alpha = opacity * mix(0.98, 0.6, u_light);
+    float alpha = opacity * mix(1.0, 0.6, u_light) * u_opacity * u_intro;
     gl_FragColor = vec4(color * alpha, alpha);
   }
 `;
@@ -177,7 +250,31 @@ export default function BlackHoleBackground() {
     const pullAmount = gl.getUniformLocation(program, "u_pull");
     const time = gl.getUniformLocation(program, "u_time");
     const light = gl.getUniformLocation(program, "u_light");
-    const edge = gl.getUniformLocation(program, "u_edge");
+    const intro = gl.getUniformLocation(program, "u_intro");
+    const shaderSettings = {
+      zoom: classic.zoom,
+      particleCount: classic.particleCount,
+      orbSize: classic.orbSize,
+      glow: classic.glow,
+      contrast: classic.contrast,
+      distanceFade: classic.distanceFade,
+      mirrorSplits: classic.mirrorSplits,
+      warp: Number(classic.warp),
+      colorSpeed: classic.colorSpeed,
+      bloom: classic.bloom,
+      ringIntensity: classic.ringIntensity,
+      opacity: classic.opacity,
+      tint: Number(classic.tint),
+    };
+    for (const [name, value] of Object.entries(shaderSettings)) {
+      gl.uniform1f(gl.getUniformLocation(program, `u_${name}`), value);
+    }
+    const colors = { coreColor: classic.coreColor, edgeColor: classic.edgeColor };
+    for (const [name, rgb] of Object.entries(colors)) {
+      gl.uniform3f(gl.getUniformLocation(program, `u_${name}`),
+        ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+    }
+    gl.uniform3f(gl.getUniformLocation(program, "u_colorShift"), classic.colorShiftR, classic.colorShiftG, classic.colorShiftB);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const events = new AbortController();
     const options = { signal: events.signal, passive: true };
@@ -187,6 +284,8 @@ export default function BlackHoleBackground() {
     let frame = 0;
     let previous = 0;
     let elapsed = 0;
+    let visibleTime = 0;
+    let hovering = false;
     let mouseX = 0;
     let mouseY = 0;
     let easedX = 0;
@@ -203,33 +302,37 @@ export default function BlackHoleBackground() {
       if (dirty) {
         const { clientWidth: width, clientHeight: height } = layer;
         if (!width || !height) return;
-        const scale = Math.min(1, Math.sqrt(470_000 / (width * height)));
+        const scale = Math.min(window.devicePixelRatio || 1, classic.dpr, Math.sqrt(470_000 / (width * height)));
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
         gl.uniform2f(center, 0.5, width < 640 ? 0.28 : 0.5);
-        const palette = getComputedStyle(layer).getPropertyValue("--primary").trim().match(/^#([0-9a-f]{6})$/i);
-        const rgb = palette ? parseInt(palette[1], 16) : 0x9ab9ff;
-        gl.uniform3f(edge, ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
         gl.uniform1f(light, Number(document.documentElement.classList.contains("light")));
       }
 
       if (dirty || !previous || timestamp - previous >= 32) {
-        if (previous && !motion.matches) elapsed += (timestamp - previous) / 1000;
+        const still = motion.matches || classic.paused;
+        if (previous && !still) {
+          const seconds = (timestamp - previous) / 1000;
+          visibleTime += seconds;
+          const hoverSpeed = hovering ? 0.16 * classic.cursorIntensity : 0;
+          elapsed += seconds * classic.speed * (1 + hoverSpeed);
+        }
         previous = timestamp;
-        easedX = motion.matches ? 0 : easedX + (mouseX - easedX) * 0.12;
-        easedY = motion.matches ? 0 : easedY + (mouseY - easedY) * 0.12;
-        gl.uniform2f(pointer, easedX, easedY);
+        easedX = still ? 0 : easedX + (mouseX - easedX) * 0.12;
+        easedY = still ? 0 : easedY + (mouseY - easedY) * 0.12;
+        gl.uniform2f(pointer, easedX * classic.cursorIntensity, easedY * classic.cursorIntensity);
         gl.uniform1f(time, motion.matches ? 0 : elapsed);
-        const age = motion.matches ? 1 : Math.min(1, (elapsed - clickTime) / 1.15);
-        const pull = (1 - Math.exp(-age * 22)) * Math.max(0, 1 - age * 2.6) ** 2;
+        gl.uniform1f(intro, still || !classic.intro ? 1 : Math.min(1, visibleTime / 0.72));
+        const age = still ? 1 : Math.min(1, (visibleTime - clickTime) / 1.15);
+        const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2 * classic.cursorIntensity;
         gl.uniform1f(pullAmount, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!layer.dataset.renderer) layer.dataset.renderer = "webgl";
         dirty = false;
       }
-      if (!motion.matches) schedule();
+      if (!motion.matches && !classic.paused) schedule();
     };
 
     function refresh() {
@@ -255,19 +358,26 @@ export default function BlackHoleBackground() {
     size.observe(layer);
     const theme = new MutationObserver(refresh);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    motion.addEventListener("change", refresh, options);
+    motion.addEventListener("change", () => {
+      previous = 0;
+      refresh();
+    }, options);
     document.addEventListener("visibilitychange", activate, options);
     hero.addEventListener("pointermove", event => {
-      if (event.pointerType !== "mouse" || motion.matches) return;
+      if (!classic.cursorInteraction || classic.paused || event.pointerType !== "mouse" || motion.matches) return;
+      hovering = true;
       const rect = hero.getBoundingClientRect();
       mouseX = (event.clientX - rect.left) / rect.width - 0.5;
       mouseY = (event.clientY - rect.top) / rect.height - 0.5;
     }, options);
-    hero.addEventListener("pointerleave", () => { mouseX = mouseY = 0; }, options);
+    hero.addEventListener("pointerleave", () => {
+      hovering = false;
+      mouseX = mouseY = 0;
+    }, options);
     hero.addEventListener("click", event => {
-      if (motion.matches || !event.detail || !(event.target instanceof Element) ||
+      if (!classic.cursorInteraction || classic.paused || motion.matches || !event.detail || !(event.target instanceof Element) ||
           event.target.closest("a, button, input, select, textarea, [role='button'], [contenteditable]")) return;
-      clickTime = elapsed;
+      clickTime = visibleTime;
       schedule();
     }, options);
     canvas.addEventListener("webglcontextlost", () => {
@@ -290,7 +400,8 @@ export default function BlackHoleBackground() {
   }, []);
 
   return (
-    <div className="hero-black-hole" data-black-hole aria-hidden="true">
+    <div className="hero-black-hole" data-black-hole aria-hidden="true"
+      style={{ "--black-hole-background": classic.backgroundColor } as CSSProperties}>
       <canvas ref={canvasRef} />
     </div>
   );
