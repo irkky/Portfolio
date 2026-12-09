@@ -1,3 +1,8 @@
+.hero-content {
+  /* Paint the copy and actions over the viewport-wide cursor canvas (z-index 45). */
+  z-index: 46;
+}
+
 .hero-cta {
   transition:
     background-color 220ms ease,

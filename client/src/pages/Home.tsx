@@ -50,9 +50,9 @@ export default function Home() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative isolate min-h-screen flex items-center justify-center bg-background py-16">
+      <section className="relative min-h-screen flex items-center justify-center bg-background py-16">
         <BlackHoleBackground />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="hero-content relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-3xl mx-auto">
             <BlurText
               as="h1"
