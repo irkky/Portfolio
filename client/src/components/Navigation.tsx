@@ -29,7 +29,7 @@ export default function Navigation({ onYearChange }: { onYearChange: (year: stri
             <SectionLink
               href={sectionHref("home")}
               aria-label="RKKY — home"
-              className="inline-flex min-h-11 items-center rounded-md text-foreground transition-colors duration-200 hover:text-primary focus-visible:text-primary"
+              className="inline-flex min-h-11 items-center rounded-md text-foreground transition-colors duration-200 hover:text-white focus-visible:text-white"
             >
               <RkkyLogo />
             </SectionLink>
@@ -61,7 +61,7 @@ export default function Navigation({ onYearChange }: { onYearChange: (year: stri
               aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-primary md:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground md:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -78,10 +78,10 @@ export default function Navigation({ onYearChange }: { onYearChange: (year: stri
                   key={item.href}
                   href={item.href}
                   aria-current={activeSection === item.id ? "location" : undefined}
-                  className={`block px-3 py-2 text-base font-medium transition-colors ${
+                  className={`block min-h-11 rounded-md px-3 py-2.5 text-base font-medium transition-colors ${
                     activeSection === item.id
-                      ? "text-primary" 
-                      : "text-muted-foreground hover:text-primary"
+                      ? "bg-raised text-foreground shadow-[inset_3px_0_var(--primary)]"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >

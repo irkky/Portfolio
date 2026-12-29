@@ -106,18 +106,18 @@ export default function Projects() {
   const visibleProjects = expanded ? filteredProjects : filteredProjects.slice(0, INITIAL_PROJECT_COUNT);
 
   return (
-    <div className="py-12 sm:py-20 bg-background">
+    <div className="section-shell bg-background">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
-          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-3" text="Featured Projects" />
+          <BlurText as="h2" className="section-title text-foreground" text="Featured Projects" />
           <motion.div
-            className="w-28 h-1 bg-gradient-to-r from-primary to-emerald-400 mx-auto mb-6 rounded"
+            className="section-rule"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
           />
           <motion.p
-            className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+            className="text-base sm:text-lg text-body max-w-3xl mx-auto leading-relaxed"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
@@ -128,8 +128,8 @@ export default function Projects() {
 
         {/* Controls: search + filters */}
         <AnimatedSection delay={0.15}>
-          <div className="flex flex-col md:flex-row items-center md:justify-between gap-4 mb-8">
-            <div className="flex items-center gap-3 w-full md:w-1/2">
+          <div className="flex flex-col xl:flex-row items-center xl:items-start xl:justify-between gap-4 mb-8">
+            <div className="flex items-center gap-3 w-full max-w-lg xl:w-[17rem] xl:shrink-0">
               <label htmlFor="project-search" className="sr-only">
                 Search projects
               </label>
@@ -142,7 +142,7 @@ export default function Projects() {
                     setExpanded(false);
                   }}
                   placeholder="Search projects or technologies"
-                  className="w-full rounded-xl border border-border bg-card px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-input bg-card px-4 py-3 placeholder:text-muted-foreground xl:text-sm"
                 />
                 <span role="status" aria-live="polite" className="block mt-2 text-xs text-muted-foreground">
                   {filteredProjects.length} found
@@ -150,7 +150,7 @@ export default function Projects() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 justify-center md:justify-end">
+            <div className="flex flex-wrap gap-1.5 justify-center xl:justify-end xl:pt-1">
               {filters.map((filter, idx) => {
                 // small count badge for each filter
                 const count = projects.filter((p) => filter.id === "all" || p.category === filter.id).length;
@@ -166,13 +166,8 @@ export default function Projects() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.25, delay: idx * 0.05 }}
-                    className="px-4 py-1.5 rounded-full font-medium text-sm flex items-center gap-2 transition-all duration-200 shadow-sm focus:outline-none"
+                    className="filter-chip"
                     aria-pressed={active}
-                    style={{
-                      background: active ? "var(--primary)" : undefined,
-                      color: active ? "var(--primary-foreground)" : undefined,
-                      border: active ? "none" : "1px solid var(--border)",
-                    }}
                   >
                     <span>{filter.label}</span>
                     <span className="text-xs px-2 py-0.5 rounded-full bg-card text-muted-foreground">{count}</span>
@@ -216,8 +211,8 @@ export default function Projects() {
 
                 <div className="p-5 sm:p-6 flex flex-col flex-1">
                   {project.slug && <span className="case-label mb-3">Featured case study</span>}
-                  <h3 className="text-lg font-semibold text-foreground mb-2">{project.title}</h3>
-                  <p className="text-sm text-muted-foreground mb-3">{project.description}</p>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{project.title}</h3>
+                  <p className="text-sm text-body mb-3">{project.description}</p>
 
                   <div className="flex flex-wrap gap-2 mb-3">
                     {(project.technologies || []).slice(0, 3).map((tech: string) => (
@@ -242,7 +237,7 @@ export default function Projects() {
                           onClick={(e) => e.stopPropagation()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary font-medium flex items-center gap-2"
+                          className="inline-link font-medium flex items-center gap-2"
                         >
                           <ExternalLink size={14} />
                           {project.demoLabel}
@@ -280,7 +275,7 @@ export default function Projects() {
                 focusExtraCard.current = !expanded && event.detail === 0;
                 setExpanded(!expanded);
               }}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               {expanded ? "Show Less" : "Show More Projects"}
               {expanded ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
@@ -304,14 +299,14 @@ export default function Projects() {
               exit={{ opacity: 0 }}
             >
               <div
-                className="absolute inset-0 bg-black/50"
+                className="absolute inset-0 bg-overlay"
                 onClick={() => setSelectedProject(null)}
                 aria-hidden
               />
 
               <motion.div
                 ref={modalRef}
-                className="relative max-w-3xl w-full max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain bg-card rounded-2xl shadow-2xl border border-border"
+                className="relative max-w-3xl w-full max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain bg-popover rounded-2xl shadow-2xl border border-border"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="project-dialog-title"
@@ -328,7 +323,7 @@ export default function Projects() {
                     ref={closeButtonRef}
                     type="button"
                     onClick={() => setSelectedProject(null)}
-                    className="rounded-full p-2 hover:bg-muted"
+                    className="rounded-full p-3 hover:bg-muted"
                     aria-label="Close project details"
                   >
                     <X size={18} />
@@ -338,7 +333,7 @@ export default function Projects() {
                 <div className="grid md:grid-cols-2 gap-4 p-4">
                   <div className="overflow-hidden rounded-xl"><ProjectArtwork project={selectedProject} /></div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-4">{selectedProject.description}</p>
+                    <p className="text-sm text-body mb-4">{selectedProject.description}</p>
 
                     <div className="mb-4">
                       <h4 className="text-sm font-semibold mb-2">Technologies</h4>
@@ -358,7 +353,7 @@ export default function Projects() {
                           href={selectedProject.demoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground font-medium"
+                          className="project-button action-button"
                         >
                           <ExternalLink size={16} />
                           {selectedProject.demoLabel}
@@ -370,7 +365,7 @@ export default function Projects() {
                           href={selectedProject.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border"
+                          className="project-button"
                         >
                           <Github size={16} />
                           View Code

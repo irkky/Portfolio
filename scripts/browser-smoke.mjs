@@ -92,7 +92,7 @@ try {
   await check(`matchMedia('(prefers-color-scheme: light)').matches &&
     localStorage.getItem('theme') === null &&
     document.documentElement.classList.contains('dark') &&
-    getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'`, "A first visit opens with a black background even with a light system preference");
+    getComputedStyle(document.body).backgroundColor === 'rgb(13, 11, 12)'`, "A first visit opens with a Jet Black background even with a light system preference");
   await call("Emulation.setEmulatedMedia", { features: [] });
   await check(`[...document.querySelectorAll('main > section')].map(section => section.id).join('|') === 'home|profile|projects|skills|activities|contact'`, "The main page renders all six sections in order");
   await check(`[...document.querySelectorAll('.scroll-indicator-marker')].map(marker => marker.hash.slice(1)).join('|') ===
@@ -420,15 +420,15 @@ try {
       menu.getBoundingClientRect().right <= innerWidth;
   })()`, "The clock, Search, and Menu fit side by side on mobile");
   await check(`matchMedia("(prefers-color-scheme: light)").matches && document.documentElement.classList.contains("dark") &&
-    getComputedStyle(document.body).backgroundColor === "rgb(0, 0, 0)"`, "The site stays black with a saved light theme and a light system preference");
+    getComputedStyle(document.body).backgroundColor === "rgb(13, 11, 12)"`, "The site stays Jet Black with a saved light theme and a light system preference");
   await call("Emulation.setDeviceMetricsOverride", { width: 768, height: 800, deviceScaleFactor: 1, mobile: false });
   await check(`(() => {
     const nav = document.querySelector(".gooey-nav");
     const pills = nav.getBoundingClientRect();
     return Math.abs((pills.left + pills.right) / 2 - document.documentElement.clientWidth / 2) < 2 &&
       pills.right <= document.querySelector('.nav-clock').getBoundingClientRect().left &&
-      getComputedStyle(nav).getPropertyValue("--gn-pill").trim() === "#f4f4f5";
-  })()`, "Desktop navigation stays centered and the active pill stays white");
+      getComputedStyle(nav).getPropertyValue("--gn-pill").trim() === "#f5f3f4";
+  })()`, "Desktop navigation stays centered and the active pill stays off-white");
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [] });
   await evaluate(`document.fonts.ready.then(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))`);
@@ -500,6 +500,60 @@ try {
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await until(() => evaluate(`scrollY === 0 && document.activeElement.id === 'portfolio-main'`), "Back to Top did not scroll and return keyboard focus");
   await check(`location.pathname === '/projects/legalmate'`, "Back to Top stays on the current case study");
+  // The compact footer checks leave the viewport at 320px with motion disabled.
+  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await call("Emulation.setEmulatedMedia", { features: [] });
+  await navigate("/", "Hi, I'm");
+  await check(`getComputedStyle(document.querySelector(".hero-name")).color === "rgb(245, 243, 244)" &&
+    getComputedStyle(document.querySelector(".hero-black-hole")).backgroundColor === "rgb(13, 11, 12)" &&
+    getComputedStyle(document.querySelector(".hero-cta")).backgroundColor === "rgb(245, 243, 244)"`,
+    "The hero name and primary CTA are off-white over Jet Black");
+  const actionPoint = await evaluate(`(() => {
+    const rect = document.querySelector(".hero-cta").getBoundingClientRect();
+    return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+  })()`);
+  await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...actionPoint });
+  await delay(300);
+  await check(`document.querySelector(".hero-cta").matches(":hover") &&
+    getComputedStyle(document.querySelector(".hero-cta")).backgroundColor === "rgb(200, 16, 46)" &&
+    getComputedStyle(document.querySelector(".hero-cta")).color === "rgb(255, 255, 255)"`,
+    "The primary CTA turns cherry with white text and stays above the cursor");
+  await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+  const galleryFilter = 'getComputedStyle(document.querySelector(".project-card img")).filter';
+  const logoColor = 'getComputedStyle(document.querySelector(".logo-loop .technology-mark")).color';
+  await check(`matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches &&
+    ${galleryFilter} === "saturate(0.82)" && ${logoColor} === "rgb(138, 141, 147)" &&
+    getComputedStyle(document.querySelector(".project-card img")).transitionDuration === "0.4s"`,
+    "Desktop gallery and technology marks use restrained colors");
+  await evaluate('document.querySelector(".project-card").focus({ preventScroll: true })');
+  await until(() => evaluate(`${galleryFilter} === "saturate(1)"`), "Keyboard focus did not restore screenshot color");
+  await evaluate('document.activeElement.blur()');
+  await call("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await delay(500);
+  await check(`matchMedia("(pointer: coarse)").matches && ${galleryFilter} === "none" &&
+    ${logoColor} === "rgb(71, 139, 193)"`, "Touch screens show the original screenshots and brand colors");
+  await evaluate(`window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" })`);
+  await until(() => evaluate('!!document.querySelector(".ai-dock[data-footer-control-visible]")'), "Footer dock did not settle");
+  await check(`(() => {
+    const launcher = document.querySelector(".ai-launcher").getBoundingClientRect();
+    const top = document.querySelector(".signature-top").getBoundingClientRect();
+    return launcher.top >= document.querySelector(".signature-wordmark").getBoundingClientRect().bottom &&
+      (launcher.left >= top.right || launcher.top >= top.bottom);
+  })()`, "The mobile assistant clears the signature and Back to Top");
+  await evaluate('document.querySelector(".ai-launcher").click()');
+  await until(() => evaluate('!!document.querySelector(".ai-composer textarea")'), "Assistant did not open");
+  await evaluate('document.querySelector(".ai-composer textarea").focus()');
+  await call("Input.insertText", { text: "Hello" });
+  await check(`getComputedStyle(document.querySelector(".ai-panel")).backgroundColor === "rgb(32, 30, 33)" &&
+    getComputedStyle(document.querySelector(".ai-send")).backgroundColor === "rgb(200, 16, 46)" &&
+    document.querySelector(".ai-panel").scrollWidth <= innerWidth`, "Mobile chat fits and highlights the enabled send button");
+  await evaluate('document.querySelector(".ai-send").click()');
+  await until(() => evaluate(`!!document.querySelector(".ai-markdown")?.textContent &&
+    !!document.querySelector('[aria-label="Regenerate response"]')`), "Local greeting did not finish streaming");
+  await evaluate(`document.querySelector('[aria-label="Reset conversation"]').click()`);
+  await check('!!document.querySelector(".ai-suggestions") && document.querySelector(".ai-send").disabled',
+    "Chat can receive a local greeting and reset to the empty state");
   assert.deepEqual(failures, [], "Browser/server runtime errors");
   console.log(`${passed} browser checks passed; no uncaught runtime errors.`);
 } finally {

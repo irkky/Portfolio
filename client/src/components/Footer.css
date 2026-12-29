@@ -11,14 +11,9 @@
 .signature-footer {
   --signature-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   border-block-start: 1px solid var(--border);
-  background:
-    radial-gradient(ellipse at 10% 0%, var(--signature-ambient, color-mix(in srgb, var(--primary) 10%, transparent)), transparent 58%),
-    radial-gradient(ellipse at 92% 100%, var(--signature-ambient, color-mix(in srgb, var(--accent) 12%, transparent)), transparent 55%),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
 }
-
-.dark .signature-footer { --signature-ambient: rgb(255 255 255 / 6%); }
 
 .signature-shell {
   position: relative;
@@ -32,7 +27,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: radial-gradient(320px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%), color-mix(in srgb, var(--primary) 12%, transparent), transparent);
+  background: radial-gradient(320px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%), color-mix(in srgb, var(--foreground) 5%, transparent), transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 250ms ease;
@@ -82,7 +77,7 @@
   border-block-end: 1px solid var(--border);
 }
 
-.signature-expertise h3 { color: blueviolet; text-transform: uppercase; } 
+.signature-expertise h3 { color: var(--text-body); text-transform: uppercase; }
 
 .signature-expertise ul {
   display: flex;
@@ -95,10 +90,9 @@
 .signature-brand {
   padding-block: clamp(0.8rem, 2vw, 1.15rem) 0.65rem;
 }
-.signature-brand-meta { color: greenyellow; text-transform: uppercase; }
+.signature-brand-meta { color: var(--text-body); text-transform: uppercase; }
 .signature-availability { display: inline-flex; align-items: center; gap: 0.5rem; }
-.signature-availability span { flex: 0 0 auto; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #14846a; box-shadow: 0 0 0 3px rgb(20 132 106 / 20%); }
-.dark .signature-availability span { background: #65d8ad; box-shadow: 0 0 0 3px rgb(101 216 173 / 16%); }
+.signature-availability span { flex: 0 0 auto; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--text-body); box-shadow: 0 0 0 3px var(--muted); }
 
 .signature-wordmark { container-type: inline-size; margin-block-start: clamp(0.45rem, 1vw, 0.8rem); }
 .signature-letter-grid {
@@ -116,7 +110,7 @@
 .signature-letter-cell { display: flex; justify-content: center; min-width: 0; }
 .signature-glyph {
   font-variation-settings: "wght" calc(770 + 225 * var(--glyph-pressure, 0)), "wdth" calc(93 + 30 * var(--glyph-pressure, 0));
-  color: color-mix(in srgb, var(--foreground) 88%, var(--primary));
+  color: var(--foreground);
   transition: font-variation-settings 150ms ease-out, color 150ms ease-out;
 }
 .signature-letter-cell:last-child .signature-glyph { color: var(--primary); }
@@ -127,7 +121,9 @@
   align-items: center;
   gap: 0.8rem;
   border-block-start: 1px solid var(--border);
-  padding-block: 0.55rem;
+  min-height: 5.5rem;
+  padding-block: .75rem;
+  padding-inline-end: max(4.5rem, calc(env(safe-area-inset-right) + 4rem));
   color: var(--muted-foreground);
   font-size: 0.76rem;
 }
@@ -139,10 +135,10 @@
   gap: 0.6rem;
   min-height: 44px;
   padding: 0.4rem 0.5rem 0.4rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border));
+  border: 1px solid var(--border-hover);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 9%, var(--card));
-  color: var(--primary);
+  background: var(--card);
+  color: var(--foreground);
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
@@ -156,7 +152,7 @@
   height: 1.75rem;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--primary) 17%, transparent);
+  background: var(--muted);
 }
 
 .signature-top-icon svg { transition: transform 160ms ease; }
@@ -164,13 +160,13 @@
 .signature-top:focus-visible,
 .signature-top:active {
   border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 19%, var(--card));
+  background: var(--surface-raised);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .signature-top:hover {
     border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 16%, var(--card));
+    background: var(--surface-raised);
     box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 14%, transparent);
   }
 }
@@ -196,6 +192,8 @@
   }
 
   .signature-letter-grid { font-size: 18cqw; }
+  .signature-base { flex-wrap: wrap; gap: .5rem; }
+  .signature-base p { flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce), (any-hover: none) {

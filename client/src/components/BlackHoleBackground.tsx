@@ -1,12 +1,9 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { rendererColor } from "@/lib/rendererColor";
+import { useEffect, useRef } from "react";
 
 const classic = {
-  backgroundColor: "#0a0a0a",
-  tint: false,
-  coreColor: 0xffffff,
-  edgeColor: 0x5227ff,
   speed: 1,
-  zoom: 1.8,
+  zoom: 1.28,
   particleCount: 13,
   orbSize: 0.75,
   glow: 0.08,
@@ -61,7 +58,7 @@ const fragmentSource = `
   uniform float u_bloom;
   uniform float u_ringIntensity;
   uniform float u_opacity;
-  uniform float u_tint;
+  uniform vec3 u_rimColor;
   uniform vec3 u_coreColor;
   uniform vec3 u_edgeColor;
   uniform vec3 u_colorShift;
@@ -176,7 +173,7 @@ const fragmentSource = `
     float upperLight = stream(p, -1.0, upperStrength, drift, pull);
     float lowerLight = stream(p, 1.0, lowerStrength, -drift - 1.9, pull);
 
-    // Illuminate the central rim only where the nearby light sheets reach it.
+    // Use the nearby light sheets to modulate the accretion rim.
     float rimDistance = radius - horizon;
     float reflection = 0.0;
     if (abs(rimDistance) < 0.024) {
@@ -184,26 +181,33 @@ const fragmentSource = `
       float nearbyLight = stream(nearRim, -1.0, upperStrength, drift, pull) +
         stream(nearRim, 1.0, lowerStrength, -drift - 1.9, pull);
       float highlight = sqrt(clamp(nearbyLight, 0.0, 1.0));
-      float rimWidth = max(0.0014, 0.85 / min(u_resolution.x, u_resolution.y));
-      reflection = (band(rimDistance, rimWidth) * (0.12 + 0.82 * highlight)
-        + band(rimDistance, 0.006) * 0.16 * highlight) * u_ringIntensity;
+      // Keep a fine cherry edge even as the light sheets fall away.
+      float rimWidth = max(0.0008, 0.92 * (u_zoom / 1.8) / min(u_resolution.x, u_resolution.y));
+      float breath = 0.90 + 0.10 * cos(6.2831853 * clock / cycle);
+      reflection = (band(rimDistance, rimWidth) * (0.88 + 0.12 * highlight)
+        + band(rimDistance, 0.009) * (0.085 + 0.055 * highlight) * breath) * u_ringIntensity;
     }
 
     float wisps = curledWisp(p, mod(u_time + 0.24, cycle)) +
       curledWisp(-p, mod(u_time - 0.19, cycle)) * 0.76;
-    float exposure = (upperLight + lowerLight + wisps) * outside + reflection;
+    float exposure = (upperLight + lowerLight + wisps) * outside;
     // Roll off the highlights so the brightest ribbons retain their fine detail.
     float brightness = min(exposure, 0.70) + 0.30 * (1.0 - exp(-max(exposure - 0.70, 0.0) * 4.2));
     float opacity = smoothstep(0.003, 1.0, brightness);
     vec3 colorCycle = 0.94 + 0.06 * cos(u_time * u_colorSpeed + u_colorShift);
-    vec3 smokeColor = mix(vec3(0.55, 0.57, 0.61) * colorCycle, u_edgeColor, u_tint);
-    vec3 coreColor = mix(colorCycle, u_coreColor, u_tint);
-    vec3 color = mix(smokeColor, coreColor, smoothstep(0.04, 0.78, brightness));
+    vec3 color = mix(u_edgeColor, u_coreColor, smoothstep(0.04, 0.78, brightness)) * colorCycle;
     // Dither the glow at sub-visible intensity to smooth dark gradient steps.
     float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) - 0.5;
     float alpha = (opacity + dither * opacity * (1.0 - opacity) * 0.012)
       * u_opacity * u_intro;
-    gl_FragColor = vec4(color * alpha, alpha);
+    // Keep moving ribbons subdued under the text, leaving the rim visible.
+    vec2 offset = abs(uv - u_center);
+    float textMask = (1.0 - smoothstep(0.25, 0.47, offset.x))
+      * (1.0 - smoothstep(0.09, 0.25, offset.y));
+    alpha *= 1.0 - 0.68 * textMask;
+    // Composite the rim independently to keep smoke and glints neutral.
+    float rim = clamp(reflection, 0.0, 1.0) * u_intro * u_opacity;
+    gl_FragColor = vec4(mix(color * alpha, u_rimColor, rim), rim + alpha * (1.0 - rim));
   }
 `;
 
@@ -276,13 +280,17 @@ export default function BlackHoleBackground() {
       bloom: classic.bloom,
       ringIntensity: classic.ringIntensity,
       opacity: classic.opacity,
-      tint: Number(classic.tint),
     };
     for (const [name, value] of Object.entries(shaderSettings)) {
       gl.uniform1f(gl.getUniformLocation(program, `u_${name}`), value);
     }
-    const colors = { coreColor: classic.coreColor, edgeColor: classic.edgeColor };
-    for (const [name, rgb] of Object.entries(colors)) {
+    const colors = {
+      coreColor: rendererColor("--hero-highlight", "#e2e3e6"),
+      edgeColor: rendererColor("--hero-smoke", "#8a8d93"),
+      rimColor: rendererColor("--hero-rim", "#c8102e"),
+    };
+    for (const [name, hex] of Object.entries(colors)) {
+      const rgb = parseInt(hex.slice(1), 16);
       gl.uniform3f(gl.getUniformLocation(program, `u_${name}`),
         ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
     }
@@ -320,7 +328,7 @@ export default function BlackHoleBackground() {
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
-        gl.uniform2f(center, 0.5, width < 640 ? 0.28 : 0.5);
+        gl.uniform2f(center, 0.5, matchMedia("(max-width: 639px)").matches ? 0.28 : 0.5);
       }
 
       if (dirty || !previous || timestamp - previous >= 32) {
@@ -409,8 +417,7 @@ export default function BlackHoleBackground() {
   }, []);
 
   return (
-    <div className="hero-black-hole" data-black-hole aria-hidden="true"
-      style={{ "--black-hole-background": classic.backgroundColor } as CSSProperties}>
+    <div className="hero-black-hole" data-black-hole aria-hidden="true">
       <canvas ref={canvasRef} />
     </div>
   );

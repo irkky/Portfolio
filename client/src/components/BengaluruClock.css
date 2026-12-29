@@ -16,24 +16,24 @@
 }
 
 .nav-clock-time {
-  color: #fff;
+  color: var(--foreground);
   font: 700 var(--digit-font) / 1 ui-monospace, "Cascadia Code", Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
 .nav-clock-display { gap: var(--digit-gap); }
-.nav-clock-colon { width: var(--colon-width); text-align: center; color: #b6b6b6; }
+.nav-clock-colon { width: var(--colon-width); text-align: center; color: var(--muted-foreground); }
 
 .nav-clock-digit {
-  --top-surface: #2a2a2a;
-  --bottom-surface: #202020;
+  --top-surface: var(--muted);
+  --bottom-surface: var(--surface-raised);
   position: relative;
   width: var(--digit-width);
   height: var(--digit-height);
   border-radius: 3px;
   perspective: 85px;
   background: linear-gradient(var(--top-surface) 50%, var(--bottom-surface) 50%);
-  box-shadow: 0 0 0 1px #353535, 0 2px 3px #000a;
+  box-shadow: 0 0 0 1px var(--border), 0 2px 3px #000a;
 }
 
 .nav-clock-digit::after {

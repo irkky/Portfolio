@@ -102,7 +102,7 @@ export default function PortfolioCommandPalette({ onOpen }: { onOpen: () => void
           aria-label="Search portfolio"
           aria-keyshortcuts="Control+K Meta+K"
           title="Search portfolio (Ctrl+K or ⌘K)"
-          className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Search size={20} aria-hidden />
         </button>

@@ -10,7 +10,7 @@
 }
 
 .project-card:focus-within {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  border-color: color-mix(in srgb, var(--foreground) 60%, var(--border));
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -33,7 +33,7 @@
   .project-card::before {
     background: radial-gradient(
       235px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%),
-      color-mix(in srgb, var(--primary) 15%, transparent),
+      color-mix(in srgb, var(--foreground) 6%, transparent),
       transparent 100%
     );
   }
@@ -42,7 +42,7 @@
     padding: 1px;
     background: radial-gradient(
       150px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%),
-      color-mix(in srgb, var(--accent) 85%, transparent),
+      color-mix(in srgb, var(--primary) 14%, transparent),
       transparent 100%
     );
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -51,12 +51,22 @@
 
   .project-card-stage[data-pointer-lit] .project-card {
     rotate: var(--project-tilt, 0 1 0 0deg);
-    border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
-    box-shadow: 0 8px 30px color-mix(in srgb, var(--primary) 12%, transparent);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-card);
   }
 
   .project-card-stage[data-pointer-lit] .project-card::before,
   .project-card-stage[data-pointer-lit] .project-card::after {
     opacity: 1;
   }
+}
+
+/* Full color is the fallback on touch, in the modal and on case studies. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .project-card .project-cover img {
+    filter: saturate(.82);
+    transition: filter var(--media-transition);
+  }
+
+  .project-card:is(:hover, :focus-within) .project-cover img { filter: saturate(1); }
 }

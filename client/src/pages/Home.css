@@ -1,3 +1,30 @@
+.hero-stage {
+  min-height: calc(100svh - 4rem);
+  padding-block: 5rem;
+}
+
+.hero-title {
+  color: var(--text-body);
+  font-size: clamp(1.875rem, 3.75vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.hero-name {
+  display: block;
+  margin-top: .5rem;
+  color: var(--foreground);
+  font-size: clamp(2.25rem, 6.12vw, 5rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  font-weight: 700;
+}
+
+.hero-title, .hero-role, .hero-description {
+  text-shadow: 0 2px 12px var(--background), 0 0 32px var(--background);
+}
+
+.hero-description { text-wrap: balance; }
 .hero-content {
   /* Paint the copy and actions over the viewport-wide cursor canvas (z-index 45). */
   z-index: 46;
@@ -5,15 +32,13 @@
 
 .hero-cta {
   transition:
-    background-color 220ms ease,
     border-color 220ms ease,
-    color 220ms ease,
     box-shadow 220ms ease,
     translate 240ms cubic-bezier(.22, 1, .36, 1);
 }
 
-.hero-cta:focus-visible {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 32%, transparent);
+.hero-cta.action-button:focus-visible {
+  box-shadow: 0 0 16px var(--accent-glow);
 }
 
 .hero-cta-arrow {
@@ -21,8 +46,8 @@
 }
 
 @media (hover: hover) {
-  .hero-cta-area:hover .hero-cta {
-    box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 32%, transparent);
+  .hero-cta-area:hover .hero-cta.action-button {
+    box-shadow: 0 0 16px var(--accent-glow);
   }
 }
 
@@ -53,8 +78,8 @@
 }
 .hero-black-hole {
   --hole-y: 50%;
-  --hole-radius: min(20vh, 20vw);
-  --black-hole-surface: var(--black-hole-background);
+  --hole-radius: min(calc(28.8svh - 1.15rem), 28.8vw);
+  --black-hole-surface: var(--hero-core);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -72,29 +97,33 @@
   background-image:
     radial-gradient(circle at 50% var(--hole-y),
       var(--black-hole-surface) calc(var(--hole-radius) - 1px),
-      color-mix(in srgb, var(--foreground) 16%, var(--black-hole-surface)) var(--hole-radius),
-      var(--black-hole-surface) calc(var(--hole-radius) + 1.5px),
+      var(--hero-rim) var(--hole-radius),
+      var(--hero-rim-glow) calc(var(--hole-radius) + 1.5px),
       transparent calc(var(--hole-radius) + 2.25rem)),
     radial-gradient(ellipse 78% 12% at 50% var(--hole-y),
       color-mix(in srgb, var(--foreground) 36%, transparent),
       transparent);
 }
 
-.hero-black-hole::after {
+.hero-black-hole:not([data-renderer])::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 39% 43% at 50% 49%,
-    color-mix(in srgb, var(--black-hole-surface) 76%, transparent) 18%,
+  background: radial-gradient(ellipse 48% 21% at 50% 49%,
+    color-mix(in srgb, var(--black-hole-surface) 68%, transparent) 42%,
     transparent 100%);
   content: "";
 }
 
 @media (max-width: 639px) {
+  .hero-stage { padding-block: 4rem 5rem; }
+  .hero-name { font-size: clamp(2.25rem, 10vw, 2.75rem); }
+  .hero-cta-area { width: min(100%, 15rem); }
+  .hero-cta { width: 100%; }
   .hero-black-hole {
     --hole-y: 28%;
   }
 
-  .hero-black-hole::after {
-    background: linear-gradient(to bottom, transparent 14%, color-mix(in srgb, var(--black-hole-surface) 83%, transparent) 47%, transparent 86%);
+  .hero-black-hole:not([data-renderer])::after {
+    background: linear-gradient(to bottom, transparent 13%, rgb(var(--background-rgb) / 44%) 28%, transparent 55%);
   }
 }

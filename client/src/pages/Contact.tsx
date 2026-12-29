@@ -28,7 +28,7 @@ export default function Contact() {
       await navigator.clipboard.writeText(value);
       toast({ title: "Copied", description: `${value} copied to clipboard.` });
     } catch (e) {
-      toast({ title: "Copy failed", description: "Could not copy to clipboard." });
+      toast({ title: "Copy failed", description: "Could not copy to clipboard.", variant: "destructive" });
     }
   };
 
@@ -37,18 +37,18 @@ export default function Contact() {
 
 
   return (
-    <div className="py-16 bg-gradient-to-b from-background to-surface">{/* subtle gradient */}
+    <div className="section-shell bg-surface">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-4" text="Get In Touch" />
+          <BlurText as="h2" className="section-title text-foreground" text="Get In Touch" />
           <motion.div
-            className="w-28 h-1 rounded-full bg-gradient-to-r from-primary to-secondary mx-auto mb-6"
+            className="section-rule"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.7 }}
           />
           <motion.p
-            className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed"
+            className="text-base sm:text-lg text-body max-w-3xl mx-auto leading-relaxed"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
@@ -64,7 +64,7 @@ export default function Contact() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.6 }}
-                className="p-6 rounded-2xl bg-card/80 backdrop-blur border border-border"
+                className="p-6 rounded-2xl bg-card border border-border"
               >
                 <h3 className="text-2xl font-semibold text-foreground mb-4">Contacts</h3>
 
@@ -72,10 +72,10 @@ export default function Contact() {
                   {contactInfo.map((info, idx) => {
                     const Icon = info.icon;
                     return (
-                      <div key={idx} className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <div className="w-12 h-12 flex items-center justify-center rounded-lg bg-primary/10 mr-4">
-                            <Icon className="text-primary" size={20} />
+                      <div key={idx} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <div className="flex min-w-0 items-center">
+                          <div className="w-12 h-12 flex items-center justify-center rounded-lg bg-muted shrink-0 mr-3">
+                            <Icon className="text-icon" size={20} />
                           </div>
                           <div>
                             <div className="font-semibold text-foreground">{info.title}</div>
@@ -83,18 +83,19 @@ export default function Contact() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 max-sm:ml-auto">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => copyToClipboard(info.value, info.title)}
+                            aria-label={`Copy ${info.title}`}
                             title={`Copy ${info.title}`}
                           >
                             <Copy size={14} />
                           </Button>
 
                           {info.title === "Email" && (
-                            <a href={`mailto:${info.value}`} className="text-sm text-primary hover:underline">
+                            <a href={`mailto:${info.value}`} className="text-sm inline-link">
                               Email
                             </a>
                           )}
@@ -115,7 +116,7 @@ export default function Contact() {
                           href={s.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={`bg-secondary hover:bg-muted border border-border text-foreground w-11 h-11 rounded-lg flex items-center justify-center shadow-sm`}
+                          className={`bg-secondary hover:bg-accent border border-border text-foreground w-11 h-11 rounded-lg flex items-center justify-center shadow-sm`}
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}
                           title={s.label}
@@ -133,9 +134,9 @@ export default function Contact() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="p-6 rounded-2xl bg-gradient-to-r from-surface/60 to-card/60 border border-border"
+                className="p-6 rounded-2xl bg-card border border-border"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex flex-col sm:flex-row items-start gap-4">
                   <div className="flex-1">
                     <div className="font-semibold text-foreground">Want a quicker reply?</div>
                     <div className="text-sm text-muted-foreground">For a quicker reply and better connection, just drop me an email. I'll get back to you as soon as possible!</div>

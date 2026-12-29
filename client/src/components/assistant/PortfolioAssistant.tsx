@@ -1,3 +1,4 @@
+import { rendererColor } from "@/lib/rendererColor";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, BriefcaseBusiness, Check, Code2, Copy, FileText, Layers3, Minus, RotateCcw, Square } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -43,7 +44,7 @@ function AssistantMark({ size, className }: { size: number; className?: string }
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M8.5 10v2.5m7-2.5v2.5" stroke="var(--accent, #b6adff)" strokeWidth="2.25" strokeLinecap="round" />
+      <path d="M8.5 10v2.5m7-2.5v2.5" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
     </svg>
   );
 }
@@ -52,12 +53,12 @@ function OrbMark({
   state, active, hoverStrength = 0.45,
 }: { state: "idle" | "thinking" | "responding"; active: boolean; hoverStrength?: number }) {
   const reduced = useSyncExternalStore(subscribeMotion, prefersReduced, () => true);
-  const color = state === "thinking" ? "#a587ff" : state === "responding" ? "#71d8ff" : "#8baaff";
+  const color = rendererColor(`--orb-${state}`, "#8a8d93");
   return <span className="ai-orb" data-orb-state={state} aria-hidden="true">
     {active && !reduced && <Suspense fallback={null}>
       <CrystalizedBall preset="plasma" className="ai-crystal-ball" color={color}
         size={0.71} particleCount={420} strands={3} fill={0.48}
-        crackle={state === "idle" ? 0.55 : 0.83} flares={0.48}
+        crackle={state === "idle" ? 0.55 : 0.83} flares={0.32} glow={0.28}
         speed={state === "idle" ? 0.55 : state === "thinking" ? 1.05 : 1.3}
         intro={false} interactive hoverStrength={hoverStrength} />
     </Suspense>}
@@ -234,7 +235,7 @@ export default function PortfolioAssistant() {
         <DialogTrigger asChild>
           <button className="ai-launcher" type="button" aria-label="Open RISHABH.AI portfolio assistant">
             <OrbMark state={orbState} active={!open} />
-            <span className="ai-launcher-label">RISHABH<span>.AI</span></span>
+            <span className="ai-launcher-label">RISHABH<span>.</span>AI</span>
           </button>
         </DialogTrigger>
       </div>
@@ -252,7 +253,7 @@ export default function PortfolioAssistant() {
           {busy ? <div className="ai-header-orb"><OrbMark state={orbState} active={open} /></div> :
             <div className="ai-header-mark"><AssistantMark size={19} /></div>}
           <div className="ai-header-name">
-            <DialogTitle ref={titleRef} tabIndex={-1}>RISHABH<span>.AI</span></DialogTitle>
+            <DialogTitle ref={titleRef} tabIndex={-1}>RISHABH<span>.</span>AI</DialogTitle>
             <DialogDescription>Portfolio assistant</DialogDescription>
           </div>
           <div className="ai-header-actions">
@@ -292,7 +293,7 @@ export default function PortfolioAssistant() {
                   {turn.stage === "thinking" && <div className="ai-thinking"><span aria-hidden /><span aria-hidden /><span aria-hidden /><p>Checking the portfolio</p></div>}
                   {turn.answer && <AssistantMarkdown text={turn.answer} onNavigate={() => setOpen(false)} />}
                   {turn.stage === "stopped" && <p className="ai-reply-note">Response stopped.</p>}
-                  {turn.stage === "error" && <p className="ai-reply-note">{turn.error ?? "The response was interrupted. Try regenerating it."}</p>}
+                  {turn.stage === "error" && <p className="ai-reply-note ai-error">{turn.error ?? "The response was interrupted. Try regenerating it."}</p>}
                   {turn.source && sourceLabels[turn.source] && <p className="ai-reply-note">{sourceLabels[turn.source]}</p>}
                   {turn.stage !== "thinking" && turn.stage !== "responding" && <div className="ai-reply-actions">
                     {turn.answer && <button type="button" className="ai-icon-button" onClick={() => void copyAnswer(turn)} aria-label={copied === turn.id && !copyFailed ? "Copied response" : "Copy response"} title={copied === turn.id ? (copyFailed ? "Clipboard unavailable" : "Copied") : "Copy response"}>{copied === turn.id && !copyFailed ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}</button>}

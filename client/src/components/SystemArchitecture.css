@@ -13,7 +13,7 @@
 }
 
 .architecture-canvas {
-  --architecture-arrow: color-mix(in srgb, var(--primary) 72%, var(--muted-foreground));
+  --architecture-arrow: var(--diagram-edge);
   --xy-background-color: transparent;
   --xy-edge-stroke: var(--architecture-arrow);
   --xy-edge-stroke-width: 1.65;
@@ -21,11 +21,11 @@
   --xy-controls-button-background-color: var(--card);
   --xy-controls-button-background-color-hover: var(--muted);
   --xy-controls-button-color: var(--foreground);
-  --xy-controls-button-color-hover: var(--primary);
+  --xy-controls-button-color-hover: var(--text-body);
   --xy-controls-button-border-color: var(--border);
   --xy-attribution-background-color: var(--card);
   height: 340px;
-  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%), var(--background);
+  background: var(--background);
   border-block: 1px solid var(--border);
 }
 
@@ -55,7 +55,7 @@
 }
 
 .architecture-canvas .react-flow__controls-button:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: -3px;
 }
 
@@ -82,20 +82,20 @@
 }
 
 .architecture-node[data-related="true"] {
-  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  border-color: var(--input);
 }
 
 .architecture-node[aria-pressed="true"], .architecture-node:hover, .architecture-node:focus-visible {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border-color: var(--diagram-selected);
+  background: var(--surface-raised);
 }
 
 .architecture-node[aria-pressed="true"] {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 24%, transparent);
+  box-shadow: inset 3px 0 var(--diagram-selected);
 }
 
 .architecture-node:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 
@@ -105,10 +105,10 @@
 }
 
 .architecture-node strong { font-size: 0.84rem; }
-.architecture-node small { margin-top: 0.14rem; color: var(--muted-foreground); font-size: 0.69rem; }
+.architecture-node small { margin-top: 0.14rem; color: var(--muted-foreground); font-size: .75rem; }
 
 .architecture-icon {
-  --architecture-accent: var(--primary);
+  --architecture-accent: var(--text-body);
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -117,15 +117,6 @@
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--architecture-accent) 16%, var(--card));
   color: var(--architecture-accent);
-}
-
-[data-role="model"] .architecture-icon, .architecture-icon[data-role="model"] {
-  --architecture-accent: color-mix(in srgb, var(--primary) 65%, #a855f7);
-}
-
-[data-role="data"] .architecture-icon, .architecture-icon[data-role="data"],
-[data-role="hardware"] .architecture-icon, .architecture-icon[data-role="hardware"] {
-  --architecture-accent: color-mix(in srgb, var(--primary) 62%, #06b6a4);
 }
 
 .architecture-inspector {
@@ -137,15 +128,15 @@
 .architecture-detail-heading { display: flex; gap: 0.7rem; align-items: center; }
 .architecture-detail-heading .architecture-icon { width: 40px; height: 40px; }
 .architecture-detail h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
-.architecture-detail-heading p { font-size: 0.77rem; color: var(--primary); }
+.architecture-detail-heading p { font-size: 0.77rem; color: var(--text-body); }
 .architecture-description { color: var(--muted-foreground); font-size: 0.875rem; margin-block: 0.8rem; }
-.architecture-detail a { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--primary); font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; }
+.architecture-detail a { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--text-body); font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; }
 
 .architecture-connections { border-inline-start: 1px solid var(--border); }
 .architecture-connections h4 { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.65rem; }
 .architecture-connections ul { display: grid; gap: 0.65rem; }
 .architecture-connections li { display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; }
-.architecture-connections li svg { flex-shrink: 0; color: var(--primary); }
+.architecture-connections li svg { flex-shrink: 0; color: var(--text-body); }
 .architecture-connections small { color: var(--muted-foreground); font-size: 0.75rem; margin-top: 0.12rem; }
 
 @media (max-width: 767px) {

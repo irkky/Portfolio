@@ -43,7 +43,13 @@ export default function BlurText({ as: Heading, text, className, id, accent, pau
   }, [paused]);
 
   let wordIndex = 0;
-  let offset = 0;
+  const words = (value: string) => value.split(/(\s+)/).map((piece, index) =>
+    piece.trim() ? (
+      <span key={index} className="blur-text-word" style={{ "--blur-text-order": wordIndex++ } as CSSProperties}>
+        {piece}
+      </span>
+    ) : piece
+  );
 
   return (
     <Heading
@@ -52,25 +58,14 @@ export default function BlurText({ as: Heading, text, className, id, accent, pau
       className={className}
       aria-label={fullText}
       onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget.lastElementChild && event.animationName === "blur-text-reveal") {
+        const last = event.currentTarget.lastElementChild;
+        if (event.target === (accent ? last?.lastElementChild : last) && event.animationName === "blur-text-reveal") {
           delete event.currentTarget.dataset.blurText;
         }
       }}
     >
-      {fullText.split(/(\s+)/).map((piece, index) => {
-        const accentClass = accent && offset > text.length ? accent.className : "";
-        offset += piece.length;
-        if (!piece.trim()) return piece;
-        return (
-          <span
-            key={index}
-            className={`blur-text-word ${accentClass}`.trimEnd()}
-            style={{ "--blur-text-order": wordIndex++ } as CSSProperties}
-          >
-            {piece}
-          </span>
-        );
-      })}
+      {words(text)}
+      {accent && <> <span className={accent.className}>{words(accent.text)}</span></>}
     </Heading>
   );
 }

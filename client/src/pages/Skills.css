@@ -7,7 +7,15 @@
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  color: var(--technology-brand, var(--primary));
+  color: var(--technology-brand, var(--icon-muted));
+  transition: color var(--media-transition);
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .logo-loop-item:not(:hover) .technology-mark,
+  .technology-card:not(:hover, :focus-visible, [aria-pressed="true"]) .technology-mark {
+    color: var(--icon-muted);
+  }
 }
 
 .technology-mark-icon { width: 1.35rem; height: 1.35rem; }
@@ -18,24 +26,6 @@
   flex-wrap: wrap;
   gap: .5rem;
   margin-block: 1.1rem 1.35rem;
-}
-
-.technology-filter {
-  min-height: 40px;
-  padding: .4rem .85rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted-foreground);
-  font-size: .8125rem;
-  font-weight: 600;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
-}
-
-.technology-filter:hover { border-color: var(--primary); color: var(--foreground); }
-.technology-filter[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 
 .technology-layout {
@@ -79,13 +69,13 @@
 }
 
 .technology-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 62%, var(--border));
+  border-color: var(--input);
 }
 
 .technology-card[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 13%, var(--card));
-  box-shadow: inset 2px 0 var(--primary);
+  border-color: var(--input);
+  background: var(--surface-raised);
+  box-shadow: inset 3px 0 var(--primary);
 }
 
 .technology-detail {
@@ -114,7 +104,7 @@
 .technology-detail-header .technology-mark-icon { width: 1.65rem; height: 1.65rem; }
 .technology-detail-category {
   margin-bottom: .2rem;
-  color: var(--primary);
+  color: var(--text-body);
   font-size: .72rem;
   font-weight: 600;
 }
@@ -135,7 +125,7 @@
   font-size: .75rem;
 }
 
-.technology-rating svg { color: var(--primary); }
+.technology-rating svg { color: var(--text-body); }
 .technology-projects a, .technology-projects li > span {
   display: flex;
   min-height: 2.25rem;
@@ -143,11 +133,12 @@
   justify-content: space-between;
   gap: .75rem;
   padding-block: .25rem;
-  color: var(--primary);
+  color: var(--text-body);
   font-size: .875rem;
 }
 
-.technology-projects a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.technology-projects a { text-decoration: underline; text-underline-offset: .2em; }
+.technology-projects a:hover { color: var(--link-hover); text-decoration-color: var(--primary); }
 .technology-projects svg { flex: none; }
 
 @media (min-width: 768px) {
@@ -183,7 +174,7 @@
     border-radius: inherit;
     background: radial-gradient(
       100px circle at var(--card-spotlight-x, 50%) var(--card-spotlight-y, 50%),
-      color-mix(in srgb, var(--primary) 18%, transparent),
+      color-mix(in srgb, var(--foreground) 6%, transparent),
       transparent
     );
     opacity: 0;

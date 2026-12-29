@@ -14,29 +14,21 @@ const softSkills = [
     icon: MessageCircle,
     title: "Communication",
     description: "Articulate and effective interaction with team members and stakeholders.",
-    color: "from-blue-50 to-blue-100 dark:from-blue-950/20 dark:to-blue-900/20",
-    iconColor: "text-primary-custom",
   },
   {
     icon: Lightbulb,
     title: "Problem Solving",
     description: "Combining analytical thinking with creativity to address complex AI/ML challenges.",
-    color: "from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20",
-    iconColor: "text-accent-custom",
   },
   {
     icon: Users,
     title: "Team Collaboration",
     description: "Thrives in collaborative environments and demonstrates leadership in group projects.",
-    color: "from-purple-50 to-purple-100 dark:from-purple-950/20 dark:to-purple-900/20",
-    iconColor: "text-purple-600",
   },
   {
     icon: Rocket,
     title: "Leadership",
     description: "Held leadership positions such as Secretary of Jagriti Club and Treasurer of Photography & Fine Arts Club.",
-    color: "from-orange-50 to-orange-100 dark:from-orange-950/20 dark:to-orange-900/20",
-    iconColor: "text-orange-600",
   },
 ];
 
@@ -107,7 +99,7 @@ function TechnologyExplorer() {
           <button
             key={filter}
             type="button"
-            className="technology-filter"
+            className="filter-chip technology-filter"
             aria-pressed={category === filter}
             onClick={() => {
               setCategory(filter);
@@ -196,13 +188,13 @@ function TechnologyExplorer() {
 
 export default function Skills() {
   return (
-    <div className="reveal-boundary py-16 bg-background transition-colors duration-300">
+    <div className="reveal-boundary section-shell bg-background">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
-          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-secondary-custom mb-4" text="Skills & Expertise" />
+          <BlurText as="h2" className="section-title text-foreground" text="Skills & Expertise" />
           <AnimatedSection variant="fadeUp">
-            <div className="w-24 h-1 bg-primary-custom mx-auto mb-8"></div>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            <div className="section-rule"></div>
+            <p className="text-base sm:text-lg text-body max-w-3xl mx-auto leading-relaxed">
               Teaching machines to see, read, and think - so I can focus on the important stuff (like fixing bugs).
             </p>
           </AnimatedSection>
@@ -214,7 +206,7 @@ export default function Skills() {
         <TechnologyExplorer />
 
         {/* Soft Skills */}
-        <BlurText as="h3" className="text-2xl font-semibold text-secondary-custom mb-8 text-center" text="Soft Skills" />
+        <BlurText as="h3" className="text-2xl font-semibold text-foreground mb-8 text-center" text="Soft Skills" />
         <AnimatedSection variant="fadeUp" delay={0.5}>
           <AnimatedStagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-6" staggerDelay={0.15}>
             {softSkills.map((skill) => {
@@ -223,13 +215,13 @@ export default function Skills() {
                 <StaggerItem
                   key={skill.title}
                   variant="scale"
-                  className={`skill-spotlight relative bg-gradient-to-br ${skill.color} p-6 rounded-xl text-center hover:shadow-lg dark:hover:shadow-gray-800/25 transition-all duration-300 border border-border/50 motion-safe:hover:-translate-y-1`}
+                  className={`skill-spotlight relative bg-card p-6 rounded-xl text-center hover:shadow-lg transition-all duration-300 border border-border motion-safe:hover:-translate-y-1`}
                   onPointerMove={trackCardLight}
                   onPointerLeave={clearCardLight}
                   onPointerCancel={clearCardLight}
                 >
-                  <Icon className={`${skill.iconColor} mb-4 mx-auto`} size={32} />
-                  <h4 className="font-semibold text-secondary-custom mb-2">{skill.title}</h4>
+                  <Icon className={`text-icon mb-4 mx-auto`} size={32} />
+                  <h4 className="font-semibold text-foreground mb-2">{skill.title}</h4>
                   <p className="text-sm text-muted-foreground">{skill.description}</p>
                 </StaggerItem>
               );

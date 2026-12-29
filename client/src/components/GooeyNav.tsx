@@ -1,4 +1,5 @@
 /*! Gooey Nav adapted from React Bits by David Haz. MIT + Commons Clause, see /licenses/react-bits-gooey-nav.txt. */
+import { rendererColor } from "@/lib/rendererColor";
 import { SectionLink } from './SectionLink';
 import NavGlassSurface from './NavGlassSurface';
 import './GooeyNav.css';
@@ -113,11 +114,11 @@ interface Pipeline {
 }
 
 const LABEL_COLORS = {
-  '--gn-ink': '#f4f4f5',
-  '--gn-muted': 'rgba(244, 244, 245, 0.62)'
+  '--gn-ink': 'var(--foreground)',
+  '--gn-muted': 'var(--muted-foreground)'
 };
 
-const PILL_COLORS = { color: '#f4f4f5', hover: 'rgba(255, 255, 255, 0.08)', shadow: 0.4 };
+const PILL_COLORS = { hover: 'rgba(255, 255, 255, 0.08)', shadow: 0.4 };
 
 const SIZES: Record<Size, Record<string, string>> = {
   sm: { '--gn-pad': '5px', '--gn-gap': '2px', '--gn-font': '13px', '--gn-x': '13px', '--gn-y': '7px' },
@@ -342,7 +343,7 @@ const GooeyNav = ({
   const engineRef = useRef<{ go: (index: number) => void; refresh: () => void } | null>(null);
   const indexRef = useRef(current);
   indexRef.current = current;
-  const pillColor = color || PILL_COLORS.color;
+  const pillColor = color || rendererColor('--nav-active', '#f5f3f4');
   const pillRgb = parse(pillColor);
   const settings = {
     animationTime,
@@ -863,7 +864,7 @@ const GooeyNav = ({
     engineRef.current?.refresh();
   }, [pillColor, gooeyness, size, frame]);
 
-  const textColor = activeTextColor || contrastInk(pillRgb);
+  const textColor = activeTextColor || (color ? contrastInk(pillRgb) : 'var(--nav-active-foreground)');
 
   const labels = (interactive: boolean) =>
     items.map((item, index) => {

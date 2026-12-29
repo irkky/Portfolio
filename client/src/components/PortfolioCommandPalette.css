@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgb(9 16 33 / 43%);
+  background: var(--overlay);
   backdrop-filter: blur(5px);
 }
 
@@ -31,7 +31,7 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--popover);
-  box-shadow: 0 18px 60px rgb(8 15 31 / 30%);
+  box-shadow: var(--shadow-dialog);
 }
 
 .portfolio-command-dialog[data-state="open"] {
@@ -74,7 +74,7 @@
 }
 
 .portfolio-command-dialog [cmdk-input-wrapper]:focus-within {
-  box-shadow: inset 0 -1px var(--ring);
+  box-shadow: inset 0 -2px var(--ring);
 }
 
 .portfolio-command-close {
@@ -106,6 +106,10 @@
   min-height: 44px;
   border-radius: 0.5rem;
   cursor: pointer;
+}
+
+.portfolio-command-dialog [cmdk-item][data-selected="true"] {
+  box-shadow: inset 3px 0 var(--primary);
 }
 
 .portfolio-command-dialog [cmdk-item] > span:not(.sr-only) {

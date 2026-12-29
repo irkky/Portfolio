@@ -15,7 +15,7 @@ export default function RkkyLogo({ className = "h-6 w-[93px] md:h-7 md:w-[108.5p
         <path d="M61 2h7v11L78.5 2H87L74 15.3 87.5 30H78L68 18.5V30h-7V2Z" />
         <path d="M87 2h8l6.5 11L108 2h8l-11 18v10h-7V20L87 2Z" />
       </g>
-      <circle cx="120" cy="27" r="3" fill="var(--accent, #b6adff)" />
+      <circle cx="120" cy="27" r="3" fill="var(--primary)" />
     </svg>
   );
 }

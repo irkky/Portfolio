@@ -6,45 +6,59 @@ export default {
   theme: {
     extend: {
       borderRadius: {
+        xl: "1rem",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      boxShadow: {
+        sm: "var(--shadow-small)",
+        lg: "var(--shadow-card)",
+        "2xl": "var(--shadow-dialog)",
+      },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        surface: "var(--surface)",
+        body: "var(--text-body)",
+        subtle: "var(--text-subtle)",
+        icon: "var(--icon)",
+        indicator: "var(--accent-indicator)",
+        overlay: "var(--overlay)",
+        raised: "var(--surface-raised)",
+        pressed: "var(--surface-pressed)",
+        error: "var(--error-text)",
+        background: "rgb(var(--background-rgb) / <alpha-value>)",
+        foreground: "rgb(var(--foreground-rgb) / <alpha-value>)",
+        surface: "rgb(var(--surface-rgb) / <alpha-value>)",
         card: {
-          DEFAULT: "var(--card)",
+          DEFAULT: "rgb(var(--card-rgb) / <alpha-value>)",
           foreground: "var(--card-foreground)",
         },
         popover: {
-          DEFAULT: "var(--popover)",
+          DEFAULT: "rgb(var(--popover-rgb) / <alpha-value>)",
           foreground: "var(--popover-foreground)",
         },
         primary: {
-          DEFAULT: "var(--primary)",
+          DEFAULT: "rgb(var(--primary-rgb) / <alpha-value>)",
           foreground: "var(--primary-foreground)",
         },
         secondary: {
-          DEFAULT: "var(--secondary)",
+          DEFAULT: "rgb(var(--muted-rgb) / <alpha-value>)",
           foreground: "var(--secondary-foreground)",
         },
         muted: {
-          DEFAULT: "var(--muted)",
-          foreground: "var(--muted-foreground)",
+          DEFAULT: "rgb(var(--muted-rgb) / <alpha-value>)",
+          foreground: "rgb(var(--muted-foreground-rgb) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "var(--accent)",
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
           foreground: "var(--accent-foreground)",
         },
         destructive: {
-          DEFAULT: "var(--destructive)",
+          DEFAULT: "rgb(var(--destructive-rgb) / <alpha-value>)",
           foreground: "var(--destructive-foreground)",
         },
-        border: "var(--border)",
+        border: "rgb(var(--border-rgb) / <alpha-value>)",
         input: "var(--input)",
-        ring: "var(--ring)",
+        ring: "rgb(var(--foreground-rgb) / <alpha-value>)",
         chart: {
           "1": "var(--chart-1)",
           "2": "var(--chart-2)",

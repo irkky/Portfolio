@@ -13,9 +13,7 @@ html.portfolio-initializing {
   isolation: isolate;
   overflow: hidden;
   padding: 1.5rem;
-  background:
-    radial-gradient(ellipse at 50% 41%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 58%),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
   touch-action: none;
 }
@@ -25,8 +23,8 @@ html.portfolio-initializing {
   z-index: -1;
   inset: 0;
   background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
   background-position: center;
   background-size: 2.5rem 2.5rem;
   mask-image: radial-gradient(ellipse at center, black 18%, transparent 72%);
@@ -53,7 +51,6 @@ html.portfolio-initializing {
   width: clamp(8.25rem, 27vw, 13.5rem);
   height: auto;
   overflow: visible;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--primary) 24%, transparent));
 }
 
 .initialization-status {
@@ -69,14 +66,14 @@ html.portfolio-initializing {
   justify-content: space-between;
   margin-bottom: 0.55rem;
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   font-variant-numeric: tabular-nums;
 }
 
-.initialization-labels span:last-child { color: var(--primary); }
+.initialization-labels span:last-child { color: var(--foreground); }
 
 .initialization-track {
   position: relative;
@@ -90,7 +87,7 @@ html.portfolio-initializing {
   inset: 0;
   border-radius: inherit;
   background: var(--primary);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 0 10px var(--accent-glow);
   transform-origin: left;
 }
 

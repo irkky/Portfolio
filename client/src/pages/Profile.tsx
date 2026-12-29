@@ -67,17 +67,17 @@ export default function Profile() {
   };
 
   return (
-    <div className="reveal-boundary py-16 bg-background transition-colors duration-300">
+    <div className="reveal-boundary section-shell bg-background">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <BlurText as="h2" className="text-3xl md:text-4xl font-bold text-foreground mb-4" text="About Me" />
+          <BlurText as="h2" className="section-title text-foreground" text="About Me" />
           <motion.div
-            className="w-24 h-1 bg-gradient-to-r from-primary to-accent mx-auto mb-6 rounded-full shadow-sm"
+            className="section-rule"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.6 }}
           />
-          <motion.p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
+          <motion.p className="text-base sm:text-lg text-body max-w-3xl mx-auto leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
             The closer I get to technology, the stronger I feel nature calling. Yet, my love for community and learning keeps me grounded in code.
           </motion.p>
         </div>
@@ -103,14 +103,14 @@ export default function Profile() {
           <AnimatedSection variant="slideRight" delay={0.25} className="space-y-6 min-w-0">
             <div>
               <h3 className="text-2xl font-semibold text-foreground mb-3">My Journey</h3>
-              <p className="text-muted-foreground leading-relaxed mb-3">
+              <p className="text-body leading-relaxed mb-3">
                 Hey there! I'm Rishabh Kumar Kannaujiya, a tech guy who's always liked figuring out how computers can fix real-world stuff.
                 Grew up in a normal family, tinkering with simple programs in school.
                 That led me to study Information Technology at Dr. A.P.J. Abdul Kalam Technical University in Lucknow from 2021 to 2025. In college,
                 I got into machine learning because it made sense for solving problems. Joined clubs like Jagriti (as secretary, running events to help 300+ kids),
                 Developer Student Club (coordinating workshops), and Photography Club (handling budgets).
               </p>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="text-body leading-relaxed">
                 Did a Python internship at Techtitude Tribe for 6 months, working on backend and automation remotely.
                 Built several personal, academic, and client-facing projects. Now graduated, I'm excited to build more AI tools and team up on ideas. Hit me up!
               </p>
@@ -147,10 +147,10 @@ export default function Profile() {
                   <StaggerItem
                     key={index}
                     variant="scale"
-                    className="bg-card p-4 rounded-lg border border-border hover:shadow-lg transition-all duration-150 hover:-translate-y-1 relative"
+                    className="bg-card p-4 rounded-lg border border-border hover:shadow-lg transition-all duration-150 motion-safe:hover:-translate-y-1 relative"
                   >
                     <div className="flex items-start gap-3">
-                      <Icon className="text-primary" size={20} />
+                      <Icon className="text-icon" size={20} />
                       <div>
                         <h4 className="font-semibold text-foreground mb-1">{info.title}</h4>
                         <p className="text-sm text-muted-foreground whitespace-pre-line">{info.content}</p>
@@ -176,16 +176,16 @@ export default function Profile() {
                 transition={{ delay: index * 0.08 }}
                 className="p-6 bg-card border border-border rounded-xl relative overflow-hidden"
               >
-                <div className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-primary to-accent opacity-20" />
+                <div className="absolute left-0 top-0 h-full w-0.5 bg-primary" />
 
                 <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
                   <div>
-                    <div className="text-sm text-primary font-semibold">{exp.period}</div>
+                    <div className="text-sm text-icon font-semibold">{exp.period}</div>
                     <div className="text-lg font-semibold text-foreground">{exp.role}</div>
                     <div className="text-muted-foreground">{exp.company}</div>
                   </div>
 
-                  <div className="flex-shrink-0 flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {exp.link && (
                       <Button variant="outline" size="sm" onClick={() => window.open(exp.link, "_blank")}>
                         <span className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export default function Profile() {
                   </div>
                 </div>
 
-                <div className="mt-4 text-muted-foreground leading-relaxed">{exp.description}</div>
+                <div className="mt-4 text-body leading-relaxed">{exp.description}</div>
 
                 {openExp === index && (
                   <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="mt-4 list-disc pl-5 text-muted-foreground space-y-2">

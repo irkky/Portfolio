@@ -50,19 +50,19 @@ export default function Home() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center bg-background py-16">
+      <section className="hero-stage relative flex items-center justify-center bg-background">
         <BlackHoleBackground />
-        <div className="hero-content relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="max-w-3xl mx-auto">
+        <div className="hero-content relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div>
             <BlurText
               as="h1"
-              className="text-4xl sm:text-5xl lg:text-7xl font-bold text-foreground mb-6"
+              className="hero-title mb-5"
               text="Hi, I'm"
               paused={pending}
-              accent={{ text: "Rishabh Kumar Kannaujiya", className: "text-primary" }}
+              accent={{ text: "Rishabh Kumar Kannaujiya", className: "hero-name" }}
             />
             <motion.h2
-              className="text-xl sm:text-2xl lg:text-3xl text-muted-foreground mb-8 font-light"
+              className="hero-role text-xl sm:text-2xl lg:text-3xl text-body mb-6"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={heroContent}
               transition={{ duration: 0.32, delay: 0.12 }}
@@ -70,7 +70,7 @@ export default function Home() {
               AI/ML Developer
             </motion.h2>
             <motion.p
-              className="text-lg text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed"
+              className="hero-description text-base sm:text-lg text-body mb-10 max-w-2xl mx-auto leading-relaxed"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={heroContent}
               transition={{ duration: 0.32, delay: 0.18 }}
@@ -80,13 +80,13 @@ export default function Home() {
             </motion.p>
 
             <motion.div
-              className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center items-center"
+              className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center items-center"
               initial={reducedMotion ? false : { opacity: 0, y: 12 }}
               animate={heroContent}
               transition={{ duration: 0.32, delay: 0.24 }}
             >
               <HeroCta>
-                <Button asChild className="hero-cta px-8 rounded-lg font-semibold shadow-lg">
+                <Button asChild className="hero-cta px-4 md:px-6 rounded-[10px] font-semibold shadow-lg">
                   <SectionLink href={sectionHref("projects")}>
                     <Code size={20} aria-hidden="true" />
                     Explore Projects
@@ -95,7 +95,7 @@ export default function Home() {
                 </Button>
               </HeroCta>
               <HeroCta>
-                <Button asChild variant="outline" className="hero-cta border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground px-8 rounded-lg font-semibold">
+                <Button asChild variant="outline" className="hero-cta border-input text-foreground px-4 md:px-6 rounded-[10px] font-semibold">
                   <SectionLink href={sectionHref("contact")}>
                     <Mail size={20} aria-hidden="true" />
                     Get in Touch
@@ -104,7 +104,7 @@ export default function Home() {
                 </Button>
               </HeroCta>
               <HeroCta>
-                <Button asChild variant="outline" className="hero-cta border-border text-foreground hover:border-primary hover:bg-muted hover:text-foreground px-8 rounded-lg font-semibold">
+                <Button asChild variant="outline" className="hero-cta border-border bg-card text-body hover:border-input hover:bg-muted hover:text-foreground px-4 md:px-6 rounded-[10px] font-semibold">
                   <a href={resumeDownloadUrl} download>
                     Download CV
                     <ArrowDownToLine className="hero-cta-arrow hero-cta-arrow-down" aria-hidden="true" />

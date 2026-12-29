@@ -1,6 +1,7 @@
 // GlowCursor from the React Bits TypeScript + Tailwind integration source.
 'use client';
 
+import { rendererColor } from "@/lib/rendererColor";
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 
 export interface GlowCursorProps extends Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
@@ -365,7 +366,7 @@ const fromHsv = (hue: number, saturation: number, value: number): number[] => {
 };
 
 const GlowCursor = ({
-  color = '#5f8bff',
+  color = '#8a8d93',
   secondaryColor,
   intensity = 1.3,
   trailWidth = 3,
@@ -477,7 +478,7 @@ const GlowCursor = ({
       height: 1,
       ratio: 1,
       colorKey: '',
-      color: [0.37, 0.55, 1] as number[],
+      color: [0.54, 0.55, 0.58] as number[],
       secondary: [0.25, 0.3, 1] as number[],
       pointer: { x: 0, y: 0, inside: false },
       emitter: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, travelled: 0 },
@@ -508,7 +509,7 @@ const GlowCursor = ({
       const key = `${s.color}|${s.secondaryColor}`;
       if (key === state.colorKey) return;
       state.colorKey = key;
-      state.color = toRgb(s.color, [0.37, 0.55, 1]);
+      state.color = toRgb(s.color, [0.54, 0.55, 0.58]);
       if (s.secondaryColor) {
         state.secondary = toRgb(s.secondaryColor, state.color);
       } else {
@@ -1078,15 +1079,15 @@ export function PortfolioGlowCursor() {
     <GlowCursor
       aria-hidden="true"
       data-glow-cursor=""
-      className="pointer-events-none inset-0 z-[45]"
+      className="pointer-events-none inset-0 z-[45] opacity-60"
       style={{ position: 'fixed' }}
-      color="#ffb347"
-      secondaryColor="#ff3b1a"
-      intensity={1.3}
+      color={rendererColor("--cursor-core", "#8a8d93")}
+      secondaryColor={rendererColor("--cursor-edge", "#c8102e")}
+      intensity={0.66}
       trailWidth={1}
       linger={1.1}
-      glow={1.2}
-      hotspot={0.8}
+      glow={0.55}
+      hotspot={0.4}
       followSpeed={0.6}
       grain={0}
       quality="high"
