@@ -1,15 +1,31 @@
+export type ProjectMedia =
+  | { type: "image"; src: string; caption: string; thumbnail?: string }
+  | { type: "video"; src: string; poster: string; caption: string }
+  | { type: "comparison"; before: string; after: string; caption: string }
+  | { type: "illustration"; caption: string };
+
 export interface Project {
   id: number;
   title: string;
   description: string;
   image: string;
   imageLabel?: string;
+  media?: ProjectMedia[];
   technologies: string[];
   category: string;
   slug?: string;
   demoLabel?: string;
   demoUrl?: string;
   githubUrl?: string;
+}
+
+const mediaRoot = "/project-media/";
+function still(file: string, caption: string): ProjectMedia {
+  return { type: "image", src: mediaRoot + file, caption };
+}
+
+function clip(name: string, poster: string, caption: string): ProjectMedia {
+  return { type: "video", src: mediaRoot + name + ".mp4", poster: mediaRoot + poster, caption };
 }
 
 export const projects: Project[] = [
@@ -21,6 +37,11 @@ export const projects: Project[] = [
     description:
       "An interactive history of India from prehistory through 2025, with a scroll-driven timeline, searchable events, and exhibits grounded in visual evidence and sources.",
     image: "/project-media/india-through-time.webp",
+    media: [
+      still("india-through-time.webp", "The opening map of the History of India timeline."),
+      clip("india", "india-through-time.webp", "Moving from the map into the historical timeline."),
+      still("india-exhibit.webp", "The Attirampakkam exhibit with its location map, evidence and timeline controls."),
+    ],
     technologies: ["Next.js", "React", "TypeScript", "GSAP"],
     category: "Web",
     demoUrl: "https://india-through-time-one.vercel.app/",
@@ -34,6 +55,11 @@ export const projects: Project[] = [
     description:
       "A desktop parking simulator with a procedural 3D environment, three scored missions, and support for either keyboard driving or an optional ESP32 joystick over Web Serial.",
     image: "/project-media/parklab-3d.webp",
+    media: [
+      still("parklab-3d.webp", "The PARKLAB parking simulator."),
+      clip("park", "parklab-3d.webp", "Driving into the marked bay and completing the first parking mission."),
+      still("park-bay.webp", "Approaching the parking bay in chase camera view."),
+    ],
     technologies: ["Three.js", "TypeScript", "WebGL 2", "ESP32", "Web Serial"],
     category: "3D & IoT",
     demoUrl: "https://joystick-parking-simulator.vercel.app/",
@@ -47,6 +73,11 @@ export const projects: Project[] = [
     description:
       "An editorial workspace with optional Gemini-assisted drafting, live Markdown preview, and publishing controls that keep drafts out of the public article library.",
     image: "/project-media/article-forge.webp",
+    media: [
+      still("article-forge.webp", "The Article Forge editorial workspace landing page."),
+      clip("forge", "article-forge.webp", "Browsing the public site and its featured articles."),
+      still("forge-studio.webp", "The creator studio lets writers start with article titles or a blank draft."),
+    ],
     technologies: ["React", "TypeScript", "Express", "Gemini", "PostgreSQL"],
     category: "GenAI",
     demoUrl: "https://ai-article-forge.vercel.app/",
@@ -57,7 +88,12 @@ export const projects: Project[] = [
     title: "THREAD — Virtual Trial Room",
     description:
       "A browser-based webcam prototype that uses MediaPipe pose landmarks to align illustrated shirts with the wearer’s movement. Camera frames are processed on-device.",
-    image: "",
+    image: "/project-media/thread.webp",
+    media: [
+      still("thread.webp", "The fitting studio with the camera off and four shirts to choose from."),
+      clip("thread", "thread.webp", "Selecting shirt colors and opening the size guide with the camera off."),
+      still("thread-guide.webp", "The sizing guide for the virtual fitting room."),
+    ],
     technologies: ["MediaPipe", "JavaScript", "Canvas", "Python", "FastAPI"],
     category: "Computer Vision",
     githubUrl: "https://github.com/irkky/Virtual-trial-room",
@@ -80,6 +116,7 @@ export const projects: Project[] = [
     description:
       "AI-powered tool to quickly analyze legal documents, extract key info, detect risks, and generate summaries saving time and effort.",
     image: "/project-media/legalmate-home.webp",
+    media: [still("legalmate-home.webp", "The public document upload interface and analysis options.")],
     technologies: ["React", "Node.js", "MongoDB", "Mistral 8x7B"],
     category: "Web",
     demoUrl: "https://legal-document-analysis-system.vercel.app/",
@@ -116,7 +153,13 @@ export const projects: Project[] = [
     title: "Background Remover",
     description:
       "An AI-powered tool that removes backgrounds from images, enhancing visual content for various applications. Ideal for e-commerce, social media, and content creation.",
-    image: "",
+    image: "/project-media/remover.webp",
+    media: [
+      { type: "comparison", before: mediaRoot + "remover-before.webp", after: mediaRoot + "remover-after.webp",
+        caption: "Drag the divider to compare the original calf photograph with the night sky replacement." },
+      clip("remover", "remover.webp", "From the segmentation mask to a custom background in the recorded demo."),
+      still("remover.webp", "The original photo, foreground mask and final composite side by side."),
+    ],
     technologies: ["PyTorch", "Python", "Streamlit", "Hugging Face", "NumPy", "Pandas", "OpenCV"],
     category: "Computer Vision",
     demoUrl: "https://ai-powered-background-remover-586czjzdqxbhwjzz3uugb9.streamlit.app/",
@@ -127,7 +170,12 @@ export const projects: Project[] = [
     title: "WebLexis",
     description:
       "A web application that scrapes articles from the web, analyzes their language, and provides insights into readability, sentiment, and more.",
-    image: "",
+    image: "/project-media/weblexis.webp",
+    imageLabel: "Analysis report",
+    media: [{
+      type: "image", src: mediaRoot + "weblexis-report.webp", thumbnail: mediaRoot + "weblexis.webp",
+      caption: "The WebLexis output spreadsheet with sentiment, readability and word-count metrics.",
+    }],
     technologies: ["Python", "NLTK", "Pandas", "Selenium"],
     category: "Web Scraping",
     githubUrl: "https://github.com/irkky/WebLexis-Scraping-and-Analyzing-the-Language-of-Articles",
@@ -138,7 +186,8 @@ export const projects: Project[] = [
     title: "LangChain Chatbot",
     description:
       "A chatbot application built using LangChain, integrating various AI models to provide intelligent responses and interactions.",
-    image: "",
+    image: "/project-media/langchain.webp",
+    media: [still("langchain.webp", "The Streamlit chatbot’s question field before a prompt is submitted.")],
     technologies: ["LangChain", "OpenAI", "Streamlit", "Python"],
     category: "GenAI",
     demoUrl: "https://www.linkedin.com/posts/rishabh-kr-kannaujiya_langchain-gpt-openai-activity-7107355860850421760-dJul?utm_source=share&utm_medium=member_desktop&rcm=ACoAADSHLP4B3jdoLFGD8Jb2wdsg55ddJlGU3gE",
@@ -150,7 +199,12 @@ export const projects: Project[] = [
     title: "My Pet Cat",
     description:
       "A fun project that generates images of a pet cat using AI, showcasing the capabilities of generative models in creating realistic images.",
-    image: "",
+    image: "/project-media/cat.webp",
+    imageLabel: "Model output",
+    media: [
+      still("cat.webp", "A generated tabby portrait from the model’s public sample gallery."),
+      still("cat-snow.webp", "A second generated sample shows the tabby perched on a snowy branch."),
+    ],
     technologies: ["Hugging Face", "Python"],
     category: "GenAI",
     demoUrl: "https://huggingface.co/irkky/my-pet-cat",
@@ -173,8 +227,11 @@ export const projects: Project[] = [
     title: "AI Blog Agent",
     description:
       "A multi-agent writing workflow that coordinates research, drafting, review, and SEO with Google ADK and Gemini 2.5.",
-    image: "/project-media/blog-agent-video.jpg",
-    imageLabel: "Recorded demo preview",
+    image: "/project-media/blog-workspace.webp",
+    media: [
+      still("blog-workspace.webp", "The AI Blog Agent workspace with topic, audience, tone and word count controls."),
+      still("blog-agent-video.jpg", "Cover of the AI Blog Agent walkthrough. Watch the full recording in the case study."),
+    ],
     technologies: ["Streamlit", "Python", "Google ADK", "Gemini 2.5"],
     category: "GenAI",
     demoUrl: "https://www.kaggle.com/code/rishabhkannaujiya/ai-blog-agent-capstone-submission-concierge",

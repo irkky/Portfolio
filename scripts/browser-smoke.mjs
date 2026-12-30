@@ -131,6 +131,49 @@ try {
   const allProjectsShown = `document.querySelectorAll('#project-grid article').length === 15 && ${projectToggle}.getAttribute('aria-expanded') === 'true'`;
   await until(() => evaluate(allProjectsShown), "Projects did not expand");
   await check(`${allProjectsShown} && ${projectToggle}.textContent === 'Show Less' && document.activeElement === document.querySelectorAll('#project-grid article')[6] && !!document.querySelector('#project-grid a[href="https://github.com/irkky/Virtual-trial-room"]')`, "Show More Projects reveals the catalog and focuses the first added card for keyboard users");
+  await check(`document.querySelectorAll('#project-grid .project-cover').length === 15 &&
+    !document.querySelector('.media-preview[src]') &&
+    !performance.getEntriesByType('resource').some(entry => entry.name.endsWith('.mp4'))`,
+    "All cards have covers without preloading video");
+  const mediaKey = async (key, windowsVirtualKeyCode) => {
+    for (const type of ["keyDown", "keyUp"]) {
+      await call("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
+    }
+  };
+  const openGallery = async title => {
+    await evaluate(`(() => {
+      const card = [...document.querySelectorAll('#project-grid article')].find(el => el.querySelector('h3').textContent === ${JSON.stringify(title)});
+      card.focus({ preventScroll: true });
+      card.click();
+    })()`);
+    await until(() => evaluate(`document.activeElement?.getAttribute('aria-label') === 'Close project details'`), "Project details did not receive focus");
+    await evaluate(`document.querySelector('.media-open').focus(); document.activeElement.click()`);
+    await until(() => evaluate(`!!document.querySelector('dialog.media-gallery:modal')`), "Gallery did not open");
+  };
+  const closeGallery = async () => {
+    await mediaKey("Escape", 27);
+    await until(() => evaluate(`!document.querySelector('.media-gallery') && document.activeElement.matches('.media-open')
+      && document.body.style.overflow === 'hidden'`), "Gallery did not return focus and scroll lock to details");
+    await mediaKey("Escape", 27);
+    await until(() => evaluate(`!document.querySelector('[role=dialog]') && document.activeElement.matches('article')`), "Project focus not restored");
+  };
+  await openGallery("History of India");
+  await evaluate(`document.querySelector('[aria-label="Zoom in"]').click()`);
+  await check(`document.querySelector('.media-zoom output').textContent === '150%' &&
+    !!document.querySelector('.media-viewport.zoomed')`, "Screenshot viewer enables zoom and pan");
+  await mediaKey("ArrowRight", 39);
+  await check(`document.querySelector('.media-gallery video').paused && !!document.querySelector('.media-play')`,
+    "Gallery videos await explicit playback");
+  await evaluate(`document.querySelector('.media-play').click()`);
+  await until(() => evaluate(`document.querySelector('.media-gallery video')?.currentTime > 0`), "Gallery video did not play");
+  await closeGallery();
+  await openGallery("Background Remover");
+  await evaluate(`document.querySelector('.media-compare input').focus()`);
+  await mediaKey("ArrowRight", 39);
+  await check(`document.querySelector('.media-compare input').value === '51' &&
+    document.querySelectorAll('.media-compare img').length === 2`, "Comparison slider owns arrow keys inside the gallery");
+  await closeGallery();
+  await check(`${allProjectsShown} && document.body.style.overflow === ''`, "Closing galleries preserves expanded projects and restores scrolling");
   await evaluate(`${projectToggle}.focus(); ${projectToggle}.click()`);
   await check(`${firstSixProjects} && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Show Less collapses to the original six");
   await evaluate(`${projectToggle}.click(); [...document.querySelectorAll('#projects button')].find(button => button.textContent.startsWith('GenAI')).click()`);
@@ -210,6 +253,7 @@ try {
   ]) {
     await navigate(`/projects/${slug}`, title);
     await openDiagram();
+    await check(`!!document.querySelector('main header .media-open[aria-haspopup="dialog"]')`, `Case study gallery available for ${slug}`);
     await until(() => evaluate(`(() => {
       const button = [...document.querySelectorAll('.architecture-node')].find(button => button.querySelector('strong').textContent === ${JSON.stringify(node)});
       button.focus();

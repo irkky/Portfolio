@@ -65,7 +65,6 @@
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .project-card .project-cover img {
     filter: saturate(.82);
-    transition: filter var(--media-transition);
   }
 
   .project-card:is(:hover, :focus-within) .project-cover img { filter: saturate(1); }

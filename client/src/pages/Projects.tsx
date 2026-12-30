@@ -54,6 +54,8 @@ export default function Projects() {
     const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 0);
 
     function onKey(e: KeyboardEvent) {
+      // A modal <dialog> owns focus and Escape until it returns to details.
+      if (modalRef.current?.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         setSelectedProject(null);
         return;
@@ -207,7 +209,7 @@ export default function Projects() {
                 onClick={() => setSelectedProject(project)}
                 onKeyDown={(event) => handleProjectKeyDown(event, project)}
               >
-                <ProjectArtwork project={project} />
+                <ProjectArtwork project={project} paused={!!selectedProject} />
 
                 <div className="p-5 sm:p-6 flex flex-col flex-1">
                   {project.slug && <span className="case-label mb-3">Featured case study</span>}
@@ -331,7 +333,7 @@ export default function Projects() {
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4 p-4">
-                  <div className="overflow-hidden rounded-xl"><ProjectArtwork project={selectedProject} /></div>
+                  <div className="overflow-hidden rounded-xl"><ProjectArtwork project={selectedProject} expandable /></div>
                   <div>
                     <p className="text-sm text-body mb-4">{selectedProject.description}</p>
 

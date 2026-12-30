@@ -189,7 +189,7 @@ export default function CaseStudy() {
             <a className="project-button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">Source code<ArrowUpRight size={16} /></a>
           </div>
         </div>
-        <div className="rounded-2xl border border-border overflow-hidden"><ProjectArtwork project={project} /></div>
+        <div className="rounded-2xl border border-border overflow-hidden"><ProjectArtwork key={project.id} project={project} expandable /></div>
       </header>
 
       <section id="project-context" data-scroll-section="Project context" aria-label="Project context" tabIndex={-1} className="border-y border-border py-6 grid sm:grid-cols-2 gap-5 mb-12">
