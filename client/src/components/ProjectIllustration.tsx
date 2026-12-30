@@ -19,6 +19,7 @@ const workflows: Record<number, Workflow> = {
   13: ["Draft · Preview · Publish", PenTool, Newspaper, Globe],
   14: ["Camera · Pose · Overlay", Camera, ScanLine, Shirt],
   15: ["Joystick · Handoff · Dashboard", Cpu, Radio, Layers],
+  16: ["Ask · Compare · Track", MessageSquare, Search, MapPin],
 };
 
 const summaries: Record<number, string> = {
@@ -37,6 +38,7 @@ const summaries: Record<number, string> = {
   13: "Writers can review a Markdown draft before publishing it to the library.",
   14: "Pose landmarks guide the shirt overlay while the camera image stays on the device.",
   15: "Eight ESP32 boards pass a virtual ball using ESP-NOW. A browser dashboard follows the handoffs.",
+  16: "Genie finds dishes within budget, asks for approval and tracks the simulated delivery.",
 };
 
 export function projectMedia(project: Project): ProjectMedia[] {

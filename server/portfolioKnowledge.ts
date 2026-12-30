@@ -241,7 +241,7 @@ export function findPortfolioFacts(questions: string[]) {
   const hits = rank([...profileFacts, ...projectFacts, ...skillFacts]);
   if (/\b(projects|case studies|portfolio work)\b/.test(current)) {
     const related = rank(projectFacts);
-    return (related.length ? related : [13, 1, 9, 11].map(id => factsById.get(`project-${id}`)!)).slice(0, 6);
+    return (related.length ? related : [16, 13, 1, 9, 11].map(id => factsById.get(`project-${id}`)!)).slice(0, 6);
   }
   return hits.slice(0, 6);
 }

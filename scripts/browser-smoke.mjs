@@ -122,16 +122,21 @@ try {
     "The scroll rail did not highlight the visible section");
   await evaluate(`document.getElementById('projects').scrollIntoView({behavior:'instant'})`);
   const projectToggle = `document.querySelector('button[aria-controls="project-grid"]')`;
-  const featuredTitles = "History of India|PARKLAB 3D|Article Forge|LegalMate|Accident Detection|AI Blog Agent";
+  const featuredTitles = "Twiggy Genie|History of India|PARKLAB 3D|Article Forge|LegalMate|Accident Detection";
   const firstSixProjects = `[...document.querySelectorAll('#project-grid article h3')].map(title => title.textContent).join('|') === ${JSON.stringify(featuredTitles)}`;
   await check(`${firstSixProjects} && ${projectToggle}.textContent === 'Show More Projects'`, "Projects starts with the first six in order");
+  await check(`(() => {
+    const lead = document.querySelector('#project-grid article');
+    return ['/projects/twiggy-genie', 'https://github.com/irkky/twiggy-genie', 'https://twiggy-genie-jade.vercel.app/']
+      .every(url => lead.querySelector('a[href="' + url + '"]'));
+  })()`, "Twiggy Genie links to its case study, repository and live demo");
   await evaluate(`${projectToggle}.focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
   await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  const allProjectsShown = `document.querySelectorAll('#project-grid article').length === 15 && ${projectToggle}.getAttribute('aria-expanded') === 'true'`;
+  const allProjectsShown = `document.querySelectorAll('#project-grid article').length === 16 && ${projectToggle}.getAttribute('aria-expanded') === 'true'`;
   await until(() => evaluate(allProjectsShown), "Projects did not expand");
   await check(`${allProjectsShown} && ${projectToggle}.textContent === 'Show Less' && document.activeElement === document.querySelectorAll('#project-grid article')[6] && !!document.querySelector('#project-grid a[href="https://github.com/irkky/Virtual-trial-room"]')`, "Show More Projects reveals the catalog and focuses the first added card for keyboard users");
-  await check(`document.querySelectorAll('#project-grid .project-cover').length === 15 &&
+  await check(`document.querySelectorAll('#project-grid .project-cover').length === 16 &&
     !document.querySelector('.media-preview[src]') &&
     !performance.getEntriesByType('resource').some(entry => entry.name.endsWith('.mp4'))`,
     "All cards have covers without preloading video");
@@ -157,6 +162,11 @@ try {
     await mediaKey("Escape", 27);
     await until(() => evaluate(`!document.querySelector('[role=dialog]') && document.activeElement.matches('article')`), "Project focus not restored");
   };
+  await openGallery("Twiggy Genie");
+  await mediaKey("ArrowRight", 39);
+  await evaluate(`document.querySelector('.media-play').click()`);
+  await until(() => evaluate(`document.querySelector('.media-gallery video')?.currentTime > 0`), "Twiggy Genie preview did not play");
+  await closeGallery();
   await openGallery("History of India");
   await evaluate(`document.querySelector('[aria-label="Zoom in"]').click()`);
   await check(`document.querySelector('.media-zoom output').textContent === '150%' &&
@@ -177,7 +187,9 @@ try {
   await evaluate(`${projectToggle}.focus(); ${projectToggle}.click()`);
   await check(`${firstSixProjects} && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Show Less collapses to the original six");
   await evaluate(`${projectToggle}.click(); [...document.querySelectorAll('#projects button')].find(button => button.textContent.startsWith('GenAI')).click()`);
-  await check(`document.querySelectorAll('#project-grid article').length === 6 && !${projectToggle}`, "Exactly six category matches hide the toggle");
+  await check(`document.querySelectorAll('#project-grid article').length === 6 && document.querySelector('#project-grid article h3').textContent === 'Twiggy Genie' && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Twiggy Genie leads the collapsed GenAI category");
+  await evaluate(`${projectToggle}.click()`);
+  await check(`document.querySelectorAll('#project-grid article').length === 7`, "Show More reveals all seven GenAI projects");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
   await until(() => evaluate(`Array.from(document.querySelectorAll('article h3')).map(title => title.textContent).sort().join('|') === 'History of India|LegalMate'`), "Web Apps filter failed");
   passed++; console.log("PASS Project category filtering");
@@ -219,7 +231,7 @@ try {
     await until(() => evaluate(`!document.querySelector('[role="dialog"]')`), "Dialog exit did not finish");
     await check(`!document.querySelector('[role="dialog"]') && document.body.style.overflow === '' && document.activeElement.matches('article')`, `Escape restores scroll and focus at ${width}`);
   }
-  for (const [slug, title] of [["india-through-time", "History of India"], ["parklab-3d", "PARKLAB 3D"], ["article-forge", "Article Forge"]]) {
+  for (const [slug, title] of [["twiggy-genie", "Twiggy Genie"], ["india-through-time", "History of India"], ["parklab-3d", "PARKLAB 3D"], ["article-forge", "Article Forge"]]) {
     await navigate(`/projects/${slug}`, title);
     await until(() => evaluate(`document.querySelector('main h1')?.textContent === ${JSON.stringify(title)} && document.querySelector('main header img')?.naturalWidth > 0`), `Case study or screenshot missing: ${slug}`);
     await check(`document.documentElement.scrollWidth === document.documentElement.clientWidth`, `Case study fits 320 px: ${slug}`);
@@ -244,6 +256,7 @@ try {
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setFocusEmulationEnabled", { enabled: true });
   for (const [slug, title, node] of [
+    ["twiggy-genie", "Twiggy Genie", "Checkout approval"],
     ["legalmate", "LegalMate", "Generate summary"],
     ["accident-detection", "Accident Detection", "Alert decision"],
     ["ai-blog-agent", "AI Blog Agent", "Evaluate article"],
@@ -454,7 +467,7 @@ try {
   await check(`document.querySelector('#technology-detail-title').textContent === 'Python' && document.querySelector('.technology-card[aria-pressed="true"]').textContent === 'Python'`, "Technology explorer opens with Python selected");
   await evaluate(`[...document.querySelectorAll('.technology-filter')].find(button => button.textContent === 'Web & APIs').click()`);
   await until(() => evaluate(`document.querySelectorAll('.technology-card').length === 6 && document.querySelector('#technology-detail-title').textContent === 'React'`), "Technology category did not filter the explorer");
-  await check(`[...document.querySelectorAll('#technology-detail .technology-projects a')].map(link => link.pathname).sort().join('|') === '/projects/article-forge|/projects/india-through-time|/projects/legalmate'`, "React detail links to its documented projects");
+  await check(`[...document.querySelectorAll('#technology-detail .technology-projects a')].map(link => link.pathname).sort().join('|') === '/projects/article-forge|/projects/india-through-time|/projects/legalmate|/projects/twiggy-genie'`, "React detail links to its documented projects");
   await evaluate(`document.querySelector('.technology-card[aria-pressed="true"]').focus()`);
   await call("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await until(() => evaluate(`document.querySelector('#technology-detail-title').textContent === 'Streamlit' && document.activeElement.textContent === 'Streamlit'`), "Keyboard navigation did not select a new technology");
@@ -470,7 +483,7 @@ try {
     const cards = document.querySelectorAll('#project-grid article');
     const toggle = ${projectToggle}.getBoundingClientRect();
     const grid = document.getElementById('project-grid').getBoundingClientRect();
-    return cards.length === 15 && getComputedStyle(cards[6]).opacity === '1' &&
+    return cards.length === 16 && getComputedStyle(cards[6]).opacity === '1' &&
       Math.abs((toggle.left + toggle.right) - (grid.left + grid.right)) < 2 &&
       document.documentElement.scrollWidth === document.documentElement.clientWidth;
   })()`, "Expanded projects fit at 320 px with a centered toggle and reduced motion");

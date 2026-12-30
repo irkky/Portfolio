@@ -41,7 +41,7 @@ export const technologies: Technology[] = [
     name: "Generative AI", category: "AI & Data", icon: Brain, level: 4,
     description: "Models that generate text, images, and other content from instructions and context.",
     experience: "Built workflows for article drafting, document summaries, and custom image generation, with interfaces for reviewing model output.",
-    projectTags: ["Gemini", "Gemini 2.5", "Mistral 8x7B", "OpenAI", "Llama 3.1"], projectIds: [7],
+    projectTags: ["Gemini", "Gemini 2.5", "Mistral 8x7B", "OpenAI", "Llama 3.1"], projectIds: [7, 16],
   },
   {
     name: "Machine Learning", category: "AI & Data", icon: Network, level: 4,
@@ -65,7 +65,7 @@ export const technologies: Technology[] = [
     name: "Prompt Engineering", category: "AI & Data", icon: MessageSquareCode, level: 5,
     description: "Designing model instructions, context, and output formats to make responses easier to review and use.",
     experience: "AI Blog Agent separates research, drafting, and review into distinct agent roles. Article Forge uses model generation as one stage of an editable writing workflow.",
-    projectIds: [9, 13],
+    projectIds: [9, 13, 16],
   },
   {
     name: "TensorFlow", category: "AI & Data", icon: SiTensorflow, brand: "#ff8d26", level: 4,
@@ -122,7 +122,7 @@ export const technologies: Technology[] = [
   {
     name: "Next.js", category: "Web & APIs", icon: SiNextdotjs, brand: true,
     description: "A React framework with routing and server-rendered page support.",
-    experience: "The History of India project uses Next.js for the site and its server-rendered chapter readers.",
+    experience: "Twiggy Genie serves its chat interface, API and MCP endpoint from one Next.js app. History of India uses Next.js for its server-rendered chapter readers.",
   },
   {
     name: "Three.js", category: "Web & APIs", icon: SiThreedotjs, brand: true,

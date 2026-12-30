@@ -17,6 +17,18 @@ export interface ProjectArchitecture {
 }
 
 export const projectArchitectures: Record<string, ProjectArchitecture> = {
+  "twiggy-genie": {
+    branch: "main",
+    components: {
+      chat: { name: "Genie chat", technology: "Next.js · React", role: "interface", position: [0, 0], description: "Diners can ask for dishes, refine a search in another language and review the cart beside the conversation.", source: "src/frontend/components/layout/AppShell.tsx" },
+      agent: { name: "Dialogue manager", technology: "TypeScript · Groq", role: "model", position: [1, 0], description: "Genie combines each message with the profile and conversation state. Groq can interpret free-form requests, while built-in rules also support typed chat without a model key.", source: "src/backend/application/agent/genie.ts" },
+      client: { name: "External clients", technology: "MCP over HTTP", role: "interface", position: [1, 1], description: "An authenticated MCP client can access the same ordering tools as the assistant through the HTTP endpoint.", source: "src/app/mcp/route.ts" },
+      tools: { name: "Ordering tools", technology: "15 MCP tools", role: "service", position: [2, 0.5], description: "The tool contracts cover actions such as searching for dishes, changing the cart, previewing the bill and placing an order.", source: "src/shared/contracts/mcp-tools.ts" },
+      commerce: { name: "Commerce service", technology: "TypeScript", role: "service", position: [3, 0.5], description: "Web routes and tools share the same menu, dietary checks, cart and order logic.", source: "src/backend/application/commerce/commerce-service.ts" },
+      checkout: { name: "Checkout approval", technology: "PostgreSQL", role: "data", position: [4, 0.5], description: "The server verifies the confirmation against the current cart version and bill before saving an order. An expired or changed preview requires a fresh review.", source: "src/backend/application/checkout/checkout-service.ts" },
+    },
+    connections: [["chat", "agent", "Interpret the message in context"], ["agent", "tools", "Call a tool in memory"], ["client", "tools", "Call a tool over HTTP"], ["tools", "commerce", "Run the requested menu or cart action"], ["commerce", "checkout", "Verify approval before saving the order"]],
+  },
   legalmate: {
     branch: "master",
     components: {

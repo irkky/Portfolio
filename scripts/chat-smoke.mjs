@@ -5,16 +5,20 @@ import { test } from "node:test";
 import chat from "../api/chat.ts";
 import { readEventData } from "../client/src/lib/chatProtocol.ts";
 import { reserveChatSlot } from "../server/chatQuota.ts";
-import { conversationalReply, findPortfolioLinks } from "../server/portfolioKnowledge.ts";
+import { conversationalReply, findPortfolioLinks, findSkillFit } from "../server/portfolioKnowledge.ts";
 
 test("casual chat stays relevant and link questions use the portfolio’s public URLs", () => {
   assert.match(conversationalReply("i just want to do time pass here"), /We can chat/);
   assert.equal(conversationalReply("What is his LeetCode profile?"), undefined);
   assert.match(findPortfolioLinks("What is his LeetCode profile?"), /\[LeetCode\]\(https:\/\/leetcode\.com\/irkky\/\)/);
   assert.match(findPortfolioLinks("Share his social links"), /https:\/\/www\.credly\.com\//);
+  assert.match(findPortfolioLinks("GitHub repo for Twiggy Genie"), /https:\/\/github\.com\/irkky\/twiggy-genie/);
+  assert.match(findPortfolioLinks("Live demo for Twiggy Genie"), /https:\/\/twiggy-genie-jade\.vercel\.app\//);
   assert.match(findPortfolioLinks("GitHub repo for Article Forge"), /https:\/\/github\.com\/irkky\/AI-Article-Forge/);
   assert.match(findPortfolioLinks("Live demo for Article Forge"), /https:\/\/ai-article-forge\.vercel\.app\//);
   assert.equal(findPortfolioLinks("How does LegalMate work?"), undefined);
+  const legalFit = findSkillFit("Can he build a React feature in LegalMate?");
+  assert.deepEqual(legalFit.examples.map(example => example.href), ["/projects/legalmate"]);
 });
 
 test("Vercel maps the public chat URL to the function before the SPA fallback", async () => {
@@ -68,7 +72,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     assert.match(fitFallback.answer, /^Yes\. Rishabh has hands-on \*\*React\*\* experience\./);
     assert.match(fitFallback.answer, /\[History of India\]\(\/projects\/india-through-time\)/);
     assert.match(fitFallback.answer, /\[Article Forge\]\(\/projects\/article-forge\)/);
-    assert.match(fitFallback.answer, /\[LegalMate\]\(\/projects\/legalmate\)/);
+    assert.match(fitFallback.answer, /\[Twiggy Genie\]\(\/projects\/twiggy-genie\)/);
     const unverified = await ask(["Can he build a React feature in PARKLAB 3D?"]);
     assert.equal(unverified.source, "portfolio");
     assert.match(unverified.answer, /couldn’t verify \*\*React\*\* experience from the project you mentioned/);
@@ -116,7 +120,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
       const assistant = JSON.parse(request.messages[1].content);
       const fact = assistant.facts[0].id;
       const answer = assistant.technology === "React"
-        ? "Yes. Rishabh has hands-on React experience, including the interactive History of India timeline."
+        ? "Yes. Rishabh has hands-on React experience, including the Twiggy Genie food ordering assistant."
         : fact === "spoken-languages" ? "Rishabh speaks Hindi and English."
         : "LegalMate sends uploaded documents through an extraction and summarization workflow.";
       const frame = content => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\r\n\r\n`;
@@ -149,7 +153,7 @@ test("portfolio chat validates input, streams verified facts, caches, and falls 
     const fit = await ask([fitQuestion]);
     assert.equal(fit.source, "live");
     assert.match(fit.answer, /^Yes\. Rishabh has hands-on React experience/);
-    assert.match(fit.answer, /\[History of India\]\(\/projects\/india-through-time\)/);
+    assert.match(fit.answer, /\[Twiggy Genie\]\(\/projects\/twiggy-genie\)/);
     assert.doesNotMatch(fit.answer, /Invented award|###/);
     assert.equal((await ask([fitQuestion])).source, "cached");
     assert.equal((await ask([fitQuestion], true)).source, "live");

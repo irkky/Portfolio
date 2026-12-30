@@ -80,6 +80,20 @@ const studies: Record<string, {
   tradeoff: string; takeaway: string; outcome: string; scope: string;
   stack: string[]; video?: string;
 }> = {
+  "twiggy-genie": {
+    eyebrow: "Conversational AI",
+    subtitle: "From “Mujhe dosa dikhao” to a confirmed order, even when the conversation switches languages.",
+    context: "Food ordering in English, Hindi and Hinglish",
+    status: "Live demo · Simulated checkout and delivery",
+    problem: "After asking for a dosa, a diner might say “under ₹350” and then “the second one.” The assistant needs to remember the dish, apply the new budget and know which results the diner saw. Picking a dish should still leave room to check the bill.",
+    approach: "Genie keeps track of the active search and the choices it showed. Groq helps interpret free-form requests. The assistant and external clients use the same 15 Model Context Protocol (MCP) tools to search the menu, edit the cart and review orders.",
+    steps: ["Remember the dish and budget", "Compare matching menu items", "Review and confirm the current bill", "Follow the simulated delivery"],
+    tradeoff: "Checkout takes an extra turn. The server ties approval to a specific cart version and bill. If the cart changes or the preview expires, the diner has to review the new total.",
+    takeaway: "The model can help interpret “the second one.” The menu supplies the price, and the checkout service decides whether the diner has approved that exact order.",
+    outcome: "Explore 3,000 dishes across six cities. Try “Mujhe dosa dikhao”, follow up with “under 350”, then ask which option is cheapest. Open “How Genie helped” to inspect the steps behind the reply.",
+    scope: "The demo simulates orders, payments and delivery routes. Use test details.",
+    stack: ["Next.js", "React", "TypeScript", "Groq", "MCP", "PostgreSQL"],
+  },
   legalmate: {
     eyebrow: "01 / Document intelligence",
     subtitle: "From dense documents to a clearer review workflow.",

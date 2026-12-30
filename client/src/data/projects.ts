@@ -30,6 +30,26 @@ function clip(name: string, poster: string, caption: string): ProjectMedia {
 
 export const projects: Project[] = [
   {
+    id: 16,
+    slug: "twiggy-genie",
+    demoLabel: "Try Genie",
+    title: "Twiggy Genie",
+    description:
+      "A food ordering assistant that remembers your preferences across English, Hindi and Hinglish. Compare dishes, review the bill and track a simulated delivery.",
+    image: "/project-media/twiggy-genie.webp",
+    media: [
+      still("twiggy-genie.webp", "Genie’s vegetarian picks for a ₹500 budget in Bengaluru."),
+      clip("twiggy-genie", "twiggy-genie.webp", "Searching for dosa in the Explore menu and browsing the results."),
+      still("twiggy-chat.webp", "Genie answers a Hinglish request for masala dosa with a dish, price and delivery estimate."),
+      still("twiggy-checkout.webp", "Mobile checkout shows the discount and ₹245 total before confirmation."),
+      still("twiggy-tracking.webp", "The simulated delivery route and order milestones."),
+    ],
+    technologies: ["Next.js", "Groq", "MCP", "TypeScript", "React", "PostgreSQL"],
+    category: "GenAI",
+    demoUrl: "https://twiggy-genie-jade.vercel.app/",
+    githubUrl: "https://github.com/irkky/twiggy-genie",
+  },
+  {
     id: 11,
     slug: "india-through-time",
     demoLabel: "Explore timeline",
