@@ -271,6 +271,27 @@ try {
       style.getPropertyValue('--hero-edge').trim().toLowerCase() === '#ff7a27' &&
       (canvas.getContext('webgl') ? layer.dataset.renderer === 'webgl' : style.backgroundImage.includes('radial-gradient'));
   })()`, "Reduced motion shows the Ember palette with a ready renderer or a static fallback");
+  // The optional canvas must fit above the copy and remain a real wave button.
+  const astronautFits = `(() => {
+    const button = document.querySelector('#home button.hero-astronaut');
+    const canvas = button?.querySelector('canvas');
+    if (!canvas || getComputedStyle(button).visibility !== 'visible') return false;
+    const bounds = canvas.getBoundingClientRect();
+    const hero = document.querySelector('.hero-stage').getBoundingClientRect();
+    return button.getAttribute('aria-label') === 'Wave to the astronaut' &&
+      button.clientWidth >= 44 && button.clientHeight >= 44 &&
+      bounds.left >= hero.left + 15 && bounds.top >= hero.top + 15 &&
+      [...document.querySelectorAll('.hero-title > .blur-text-word, .hero-name, .hero-role, .hero-description, .hero-cta')].every(el => {
+        const box = el.getBoundingClientRect();
+        return bounds.right + 15 <= box.left || bounds.bottom + 15 <= box.top;
+      });
+  })()`;
+  if (await evaluate(`document.querySelector('[data-black-hole]').dataset.renderer === 'webgl'`)) {
+    await until(() => evaluate(astronautFits), "Reduced-motion astronaut did not settle clear of the hero text");
+    await evaluate(`window.astroPose = document.querySelector('.hero-astronaut').style.transform`);
+    await delay(200);
+    await check(`window.astroPose === document.querySelector('.hero-astronaut').style.transform`, "Reduced motion holds the astronaut still");
+  }
   for (const [width, height, deviceScaleFactor] of [[1920, 1080, 1], [390, 844, 2]]) {
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
     await until(() => evaluate(`(() => {
@@ -282,6 +303,9 @@ try {
         gl.drawingBufferWidth === canvas.clientWidth * devicePixelRatio &&
         gl.drawingBufferHeight === canvas.clientHeight * devicePixelRatio;
     })()`), `Ember canvas is being scaled up at ${width}px / ${deviceScaleFactor}x`);
+    if (await evaluate(`document.querySelector('[data-black-hole]').dataset.renderer === 'webgl'`)) {
+      await until(() => evaluate(astronautFits), `Astronaut did not clear the hero copy at ${width}px`);
+    }
     passed++;
     console.log(`PASS Ember uses native resolution or CSS fallback at ${width}px / ${deviceScaleFactor}x`);
   }

@@ -166,3 +166,29 @@
   .hero-cta-area .hero-cta { padding-inline: .25rem; gap: .25rem; font-size: .8125rem; }
   .hero-cta-area .hero-cta svg { width: .8125rem; height: .8125rem; }
 }
+
+.hero-astronaut {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 47;
+  visibility: hidden;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 45%;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+
+.hero-astronaut canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hero-astronaut:focus-visible {
+  outline: 2px solid var(--hero-highlight);
+  outline-offset: 2px;
+}

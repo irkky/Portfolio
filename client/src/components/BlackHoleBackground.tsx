@@ -1,6 +1,6 @@
 import { rendererColor } from "@/lib/rendererColor";
 import { blackHoleLens, lensHeight, lensWidth } from "@/lib/blackHoleLens";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, type MutableRefObject } from "react";
 import { usePortfolioInitialization } from "./PortfolioInitialization";
 import fragmentSource from "./blackHole.frag?raw";
 
@@ -53,7 +53,11 @@ function noiseTile() {
   return noise;
 }
 
-export default function BlackHoleBackground() {
+// The astronaut shares the disk clock, including visibility pauses and impulses.
+export type OrbitListener = (time: number, orbit: number, pulseAge: number, scroll: number) => void;
+export type OrbitRef = MutableRefObject<OrbitListener | null>;
+
+export default function BlackHoleBackground({ observer }: { observer: OrbitRef }) {
   const { pending } = usePortfolioInitialization();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [contextVersion, restoreContext] = useReducer((n: number) => n + 1, 0);
@@ -189,6 +193,8 @@ export default function BlackHoleBackground() {
         gl.uniform1f(pulse, age);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (layer.dataset.renderer !== "webgl") layer.dataset.renderer = "webgl";
+        observer.current?.(still ? 0 : visibleTime, still ? 0 : elapsed,
+          still ? Infinity : visibleTime - clickTime, still ? 0 : scrollDepth);
         dirty = false;
       }
       if (!motion.matches) schedule();
@@ -260,7 +266,7 @@ export default function BlackHoleBackground() {
       gl.deleteProgram(program);
       delete layer.dataset.renderer;
     };
-  }, [pending, contextVersion]);
+  }, [pending, contextVersion, observer]);
 
   return (
     <div className="hero-black-hole" data-black-hole aria-hidden="true">

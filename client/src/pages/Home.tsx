@@ -1,4 +1,4 @@
-import { useEffect, type PointerEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { resumeDownloadUrl } from "@/lib/resume";
 import { sectionHref } from "@/lib/portfolioSections";
 import { SectionLink } from "@/components/SectionLink";
@@ -6,9 +6,13 @@ import { ArrowDownToLine, ArrowRight, Code, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, useReducedMotion } from "framer-motion";
 import BlurText from "@/components/BlurText";
-import BlackHoleBackground from "@/components/BlackHoleBackground";
+import BlackHoleBackground, { type OrbitListener } from "@/components/BlackHoleBackground";
 import { usePortfolioInitialization } from "@/components/PortfolioInitialization";
 import "./Home.css";
+
+const FloatingAstronaut = lazy(() =>
+  import("@/components/FloatingAstronaut").catch(() => ({ default: () => <></> }))
+);
 
 function HeroCta({ children }: { children: ReactNode }) {
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -34,6 +38,7 @@ function HeroCta({ children }: { children: ReactNode }) {
 }
 
 export default function Home() {
+  const astronaut = useRef<OrbitListener | null>(null);
   const reducedMotion = useReducedMotion();
   const { pending, onHeroPaint } = usePortfolioInitialization();
   const heroContent = pending && !reducedMotion ? { opacity: 0, y: 12 } : { opacity: 1, y: 0 };
@@ -51,7 +56,12 @@ export default function Home() {
     <div>
       {/* Hero Section */}
       <section className="hero-stage relative flex items-center justify-center bg-background">
-        <BlackHoleBackground />
+        <BlackHoleBackground observer={astronaut} />
+        {!pending && (
+          <Suspense fallback={null}>
+            <FloatingAstronaut observer={astronaut} />
+          </Suspense>
+        )}
         <div className="hero-content relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div>
             <BlurText
