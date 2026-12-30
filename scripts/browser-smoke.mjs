@@ -259,6 +259,33 @@ try {
   await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await navigate("/?motion=reduced", "Hi, I'm", "/");
+  await until(() => evaluate(`(() => {
+    const layer = document.querySelector('[data-black-hole]');
+    return layer && (layer.dataset.renderer === 'webgl' || !layer.querySelector('canvas').getContext('webgl'));
+  })()`), "Ember did not draw its first frame");
+  await check(`(() => {
+    const layer = document.querySelector('[data-black-hole]');
+    const style = getComputedStyle(layer);
+    const canvas = layer.querySelector('canvas');
+    return style.getPropertyValue('--hero-highlight').trim().toLowerCase() === '#ffe7c2' &&
+      style.getPropertyValue('--hero-edge').trim().toLowerCase() === '#ff7a27' &&
+      (canvas.getContext('webgl') ? layer.dataset.renderer === 'webgl' : style.backgroundImage.includes('radial-gradient'));
+  })()`, "Reduced motion shows the Ember palette with a ready renderer or a static fallback");
+  for (const [width, height, deviceScaleFactor] of [[1920, 1080, 1], [390, 844, 2]]) {
+    await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+    await until(() => evaluate(`(() => {
+      const layer = document.querySelector('[data-black-hole]');
+      const canvas = layer.querySelector('canvas');
+      const gl = canvas.getContext('webgl');
+      if (!gl) return getComputedStyle(layer).backgroundImage.includes('radial-gradient');
+      return layer.dataset.renderer === 'webgl' && canvas.clientWidth > 0 &&
+        gl.drawingBufferWidth === canvas.clientWidth * devicePixelRatio &&
+        gl.drawingBufferHeight === canvas.clientHeight * devicePixelRatio;
+    })()`), `Ember canvas is being scaled up at ${width}px / ${deviceScaleFactor}x`);
+    passed++;
+    console.log(`PASS Ember uses native resolution or CSS fallback at ${width}px / ${deviceScaleFactor}x`);
+  }
+  await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
   await check(`!!document.querySelector('#home [data-black-hole]') && !document.querySelector('[data-neural-ascii]') &&
     getComputedStyle(document.querySelector('[data-black-hole]')).pointerEvents === 'none' &&
     getComputedStyle(document.documentElement).scrollBehavior === 'auto'`, "The black-hole hero replaces ASCII and respects reduced motion");
@@ -505,9 +532,10 @@ try {
   await call("Emulation.setEmulatedMedia", { features: [] });
   await navigate("/", "Hi, I'm");
   await check(`getComputedStyle(document.querySelector(".hero-name")).color === "rgb(245, 243, 244)" &&
-    getComputedStyle(document.querySelector(".hero-black-hole")).backgroundColor === "rgb(13, 11, 12)" &&
+    getComputedStyle(document.querySelector(".hero-black-hole")).backgroundColor === "rgb(10, 10, 10)" &&
+    getComputedStyle(document.body).backgroundColor === "rgb(13, 11, 12)" &&
     getComputedStyle(document.querySelector(".hero-cta")).backgroundColor === "rgb(245, 243, 244)"`,
-    "The hero name and primary CTA are off-white over Jet Black");
+    "The hero name and primary CTA are off-white over the Ember backdrop on the Jet Black page");
   const actionPoint = await evaluate(`(() => {
     const rect = document.querySelector(".hero-cta").getBoundingClientRect();
     return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};

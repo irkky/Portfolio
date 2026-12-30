@@ -21,10 +21,33 @@
 }
 
 .hero-title, .hero-role, .hero-description {
-  text-shadow: 0 2px 12px var(--background), 0 0 32px var(--background);
+  text-shadow: 0 1px 3px var(--hero-core), 0 2px 12px var(--hero-core), 0 0 32px var(--hero-core);
 }
 
-.hero-description { text-wrap: balance; }
+.hero-role {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-description {
+  position: relative;
+  isolation: isolate;
+  text-wrap: balance;
+}
+
+/* Keep the orbit bright outside the small text's reading area. */
+.hero-description::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.85rem -.875rem;
+  border-radius: 25%;
+  background: var(--hero-core);
+  filter: blur(1.85rem);
+  opacity: .96;
+  pointer-events: none;
+}
+
 .hero-content {
   /* Paint the copy and actions over the viewport-wide cursor canvas (z-index 45). */
   z-index: 46;
@@ -76,9 +99,10 @@
     translate: 0 3px;
   }
 }
+
 .hero-black-hole {
   --hole-y: 50%;
-  --hole-radius: min(calc(28.8svh - 1.15rem), 28.8vw);
+  --hole-radius: min(calc(22.17svh - .887rem), 22.17vw);
   --black-hole-surface: var(--hero-core);
   position: absolute;
   inset: 0;
@@ -97,21 +121,13 @@
   background-image:
     radial-gradient(circle at 50% var(--hole-y),
       var(--black-hole-surface) calc(var(--hole-radius) - 1px),
-      var(--hero-rim) var(--hole-radius),
-      var(--hero-rim-glow) calc(var(--hole-radius) + 1.5px),
-      transparent calc(var(--hole-radius) + 2.25rem)),
-    radial-gradient(ellipse 78% 12% at 50% var(--hole-y),
-      color-mix(in srgb, var(--foreground) 36%, transparent),
-      transparent);
-}
-
-.hero-black-hole:not([data-renderer])::after {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 48% 21% at 50% 49%,
-    color-mix(in srgb, var(--black-hole-surface) 68%, transparent) 42%,
-    transparent 100%);
-  content: "";
+      color-mix(in srgb, var(--hero-rim) 36%, var(--hero-core)) var(--hole-radius),
+      var(--black-hole-surface) calc(var(--hole-radius) + 1.5px),
+      transparent calc(var(--hole-radius) + 3rem)),
+    radial-gradient(ellipse 90% 12% at 50% calc(var(--hole-y) + 5%),
+      var(--hero-highlight) 45%,
+      color-mix(in srgb, var(--hero-edge) 46%, transparent) 63%,
+      transparent 100%);
 }
 
 @media (max-width: 639px) {
@@ -121,9 +137,5 @@
   .hero-cta { width: 100%; }
   .hero-black-hole {
     --hole-y: 28%;
-  }
-
-  .hero-black-hole:not([data-renderer])::after {
-    background: linear-gradient(to bottom, transparent 13%, rgb(var(--background-rgb) / 44%) 28%, transparent 55%);
   }
 }

@@ -69,11 +69,10 @@
   --warning-text: var(--link);
   --info-text: var(--text-body);
 
-  --hero-core: var(--background);
-  --hero-rim: var(--primary);
-  --hero-rim-glow: rgb(var(--primary-rgb) / 14%);
-  --hero-smoke: var(--text-subtle);
-  --hero-highlight: var(--link);
+  --hero-core: #0a0a0a;
+  --hero-rim: #ffffff;
+  --hero-edge: #ff7a27;
+  --hero-highlight: #ffe7c2;
   --cursor-core: var(--text-subtle);
   --cursor-edge: var(--primary);
   --nav-active: var(--foreground);

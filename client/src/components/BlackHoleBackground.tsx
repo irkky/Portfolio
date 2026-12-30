@@ -1,21 +1,16 @@
 import { rendererColor } from "@/lib/rendererColor";
 import { useEffect, useRef } from "react";
 
-const classic = {
+// Local Ember palette and motion settings for the procedural lens.
+const ember = {
   speed: 1,
-  zoom: 1.28,
+  zoom: 1.8,
   particleCount: 13,
   orbSize: 0.75,
   glow: 0.08,
-  contrast: 3,
+  contrast: 3.5,
   distanceFade: 0.35,
-  mirrorSplits: 2,
-  warp: true,
-  colorShiftR: -6,
-  colorShiftG: -6,
-  colorShiftB: -6,
-  colorSpeed: 0.20,
-  bloom: 1,
+  bloom: 1.2,
   ringIntensity: 1,
   opacity: 1,
   cursorInteraction: true,
@@ -24,8 +19,9 @@ const classic = {
   paused: false,
   dpr: 2,
 } as const;
-const desktopPixelBudget = 960_000;
-const mobilePixelBudget = 560_000;
+// Limit high-DPI oversampling to a 4K buffer on desktop and QHD on phones.
+const desktopPixelBudget = 3840 * 2160;
+const mobilePixelBudget = 1440 * 2560;
 
 const vertexSource = `
   attribute vec2 a_position;
@@ -42,7 +38,6 @@ const fragmentSource = `
   #endif
   uniform vec2 u_resolution;
   uniform vec2 u_center;
-  uniform vec2 u_pointer;
   uniform float u_pull;
   uniform float u_time;
   uniform float u_intro;
@@ -52,162 +47,108 @@ const fragmentSource = `
   uniform float u_glow;
   uniform float u_contrast;
   uniform float u_distanceFade;
-  uniform float u_mirrorSplits;
-  uniform float u_warp;
-  uniform float u_colorSpeed;
   uniform float u_bloom;
   uniform float u_ringIntensity;
   uniform float u_opacity;
-  uniform vec3 u_rimColor;
   uniform vec3 u_coreColor;
   uniform vec3 u_edgeColor;
-  uniform vec3 u_colorShift;
+  uniform vec3 u_rimColor;
 
-  float noise(vec2 point) {
-    vec2 cell = floor(point);
-    vec2 fraction = fract(point);
-    vec2 weight = fraction * fraction * (3.0 - 2.0 * fraction);
-    // Wrap each corner independently so neighboring cells share edge values.
-    vec4 x = mod(cell.x + vec4(0.0, 1.0, 0.0, 1.0), 97.0);
-    vec4 y = mod(cell.y + vec4(0.0, 0.0, 1.0, 1.0), 97.0);
-    vec4 seeds = x + 57.0 * y;
-    vec4 values = fract(sin(seeds) * 437.58);
-    return mix(mix(values.x, values.y, weight.x), mix(values.z, values.w, weight.x), weight.y);
+  // An edge-on stream seen along two paths, above and below the shadow.
+  // All distances are in horizon radii. The bend compresses the stream to
+  // a filament near the axis, then releases it into a much broader plume.
+  float stream(vec2 p, float path, float turn, float time, float pixel) {
+    float x = p.x;
+    float side = x * inversesqrt(1.0 + x*x);
+    float upper = step(0.0, path);
+    // A second, delayed image of the receding side appears at wide angles.
+    float delay = pow(max(0.0, path * side), 6.0);
+    float phase = turn - mix(0.16, 3.02, upper) + path * side - 0.42 * side * side - delay;
+    float light = cos(phase);
+    float envelope = smoothstep(-0.57, 0.065, light);
+    if (envelope <= 0.0) return 0.0;
+
+    float farSide = 0.5 - 0.5 * cos(turn - mix(-0.55, 2.5, upper));
+    float arch = 1.065 + farSide * mix(0.96, 1.03, upper);
+    float offset = 0.34 - 0.29 * smoothstep(0.25, 1.0, side) * (0.5 - 0.5 * cos(turn + 0.85));
+    float span = 1.22 + 0.62 * farSide;
+    float u = x / span;
+    float bend = 1.0 / (1.0 + u*u * (0.74 + 0.33 * u*u));
+    float axis = mix(offset, arch, bend);
+    float y = -path * p.y - axis;
+    float open = smoothstep(0.12, 2.28, abs(x));
+    float width = mix(0.033, 0.39, open) * (0.89 + 0.16 * light);
+    width *= 0.16 + 0.84 * envelope;
+    if (abs(y) > width * 3.6 + 0.1) return 0.0;
+
+    // Advect fine strands along the bent stream. Unequal speeds prevent the
+    // same wisps from repeating each time the disk completes a revolution.
+    float flow = path * x + time * 1.42;
+    float surge = sin(2.6 * flow + 0.7 * sin(3.2 * x + time));
+    float eddy = sin(4.8 * flow + 1.4 * surge - time * 0.76);
+    float flare = pow(0.5 + 0.5 * cos(u_particleCount * (side + path * turn) + surge), 3.0);
+    y += width * (0.026 * surge + 0.005 * eddy);
+    width *= 1.0 + 0.010 * eddy + 0.15 * (1.0 - open) * flare;
+    float d = y / max(width, pixel);
+    float lane = sin(10.0 * d + 1.8 * surge + eddy);
+    float wisp = sin(22.0 * d - 1.25 * eddy + 1.4 * flow);
+    float smoke = 0.55 * lane + 0.25 * wisp + 0.2 * eddy;
+    float density = max(0.0, abs(d) - 0.008 * smoke);
+    float softness = max(0.12, pixel / width);
+    float hot = 1.0 - smoothstep(0.88 - softness, 0.88 + softness, density);
+    float haloDistance = abs(y) / (width + 0.045 * envelope);
+    float halo = exp(-haloDistance * haloDistance * u_distanceFade * 2.3);
+    float beam = 0.44 * hot + 0.75 * halo * u_bloom / 1.2;
+    float streaks = 0.93 + 0.078 * smoke + u_glow * flare * (1.0 - 0.8 * open);
+    return beam * streaks * envelope * (0.94 + 0.06 * light);
   }
 
-  float smoke(vec2 field) {
-    float broad = noise(field);
-    return 0.55 * broad + 0.29 * noise(field * 2.03 + vec2(broad * 0.8, 3.2))
-      + 0.16 * noise(field * 4.11 - 2.7);
-  }
-
-  float band(float distance, float width) {
-    float x = distance / width;
-    return exp(-x * x);
-  }
-
-  const float cycle = 6.45;
-
-  float ribbonLevel(float phase) {
-    float hold = 1.0 - smoothstep(2.27, 3.15, phase);
-    float refill = smoothstep(3.76, 5.65, phase);
-    return 0.07 + 0.93 * max(hold, refill);
-  }
-
-  float stream(vec2 p, float direction, float strength, float drift, float pull) {
-    float sideways = abs(p.x);
-    float outer = smoothstep(0.13, 0.44 + u_distanceFade, sideways);
-    float side = smoothstep(-0.38, 0.38, p.x);
-
-    // Trace the screen position back to a light sheet through an off-axis lens.
-    vec2 lens = p - vec2(0.021 * sin(drift * 0.54), direction * 0.014);
-    float lensAngle = atan(lens.y, lens.x + 0.00001);
-    float segments = 0.98 + 0.02 * cos(lensAngle * u_mirrorSplits);
-    float power = mix(0.042, 0.073, side) * (1.0 - pull * 0.31) * segments;
-    vec2 source = p - lens * (u_warp * power) / (dot(lens, lens) + 0.027);
-    float sheet = direction * mix(0.018, 0.066, 0.5 + 0.5 * sin(drift * 0.58 + side * 1.8))
-      + 0.031 * source.x;
-    float bendOffset = 0.075 * sin(drift * 0.43 + direction);
-    float extraBend = direction * u_warp * 0.088 * band(p.x - bendOffset, 0.36);
-    float flow = source.y - sheet - extraBend;
-    float spread = mix(0.025, 0.085, outer) * (0.46 + 0.54 * strength) * sqrt(3.0 / u_contrast);
-
-    // Keep the opposite image soft and let moving highlights expose parts of the bend.
-    float primaryPath = smoothstep(-0.055, 0.105, direction * p.y);
-    float grain = smoke(vec2(source.x * 10.0 - drift, flow * 19.0 + p.x * 2.0));
-    float fineSmoke = noise(vec2(source.x * 32.0 - drift * 1.15, flow * 68.0 + p.x * 3.0)) - 0.5;
-    float beam = band(flow, spread) * (0.13 + 0.94 * outer) * sqrt(u_contrast / 3.0);
-    // A grazing view compresses one edge of the sheet into a narrow bright fold.
-    float grazing = 0.5 + 0.5 * sin(drift * 0.82 + direction * 1.4 - source.x * 3.2);
-    float fold = band(flow - direction * spread * (0.48 + 0.12 * grain),
-      spread * mix(0.16, 0.38, outer)) * grazing * grazing;
-    float haze = band(flow, spread * (1.45 + 0.9 * u_bloom)) * (0.10 + 0.17 * outer) * u_bloom;
-    float nearLens = band(p.x - u_orbSize * 0.32 * sin(drift * 0.69 + direction), 0.105);
-    float orbitAngle = atan(p.y, p.x + 0.00001);
-    float particles = pow(0.5 + 0.5 * cos(orbitAngle * u_particleCount - drift * 1.45), 6.0);
-    float glints = band(flow + direction * 0.006, spread * 0.36) * nearLens * primaryPath
-      * (0.5 + 0.5 * particles) * (u_glow * 4.25);
-    float pathStrength = mix(mix(0.10, 0.81, outer), 1.0, primaryPath);
-    float openArc = mix(0.52, 1.0, smoothstep(0.07, 0.34, sideways));
-    float beamDetail = 0.91 + grain * 0.15 + fineSmoke * 0.04;
-    return strength * pathStrength * openArc * (beam * beamDetail + haze * (beamDetail + fineSmoke * 0.09)
-      + fold * mix(0.85, 0.22, outer) + glints);
-  }
-
-  float curledWisp(vec2 p, float phase) {
-    float age = clamp((phase - 2.73) / 1.02, 0.0, 1.0);
-    float energy = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.38, 1.0, age));
-    vec2 center = vec2(0.256 + age * 0.40, -0.17 - age * 0.17);
-    vec2 arc = (p - center) * vec2(0.76, 1.0);
-    float radius = length(arc);
-    float angle = atan(arc.y, arc.x + 0.00001);
-    float tip = pow(max(0.0, cos(angle - (2.05 - age * 2.85))), 6.0);
-    float distance = radius - (0.055 + age * 0.095);
-    return energy * tip * (band(distance, 0.007) * 0.94 + band(distance, 0.023) * 0.21);
+  float emission(vec2 p, float turn, float time, float pixel) {
+    float above = stream(p, 1.0, turn, time, pixel);
+    float below = stream(p, -1.0, turn, time, pixel);
+    return max(above, below) + 0.16 * min(above, below);
   }
 
   void main() {
     vec2 uv = gl_FragCoord.xy / u_resolution;
     uv.y = 1.0 - uv.y;
-    vec2 aspect = u_resolution / min(u_resolution.x, u_resolution.y);
-    vec2 p = (uv - u_center - 0.018 * u_pointer) * aspect * (u_zoom / 1.8);
+    float pixel = (600.0 / 133.0) * (u_zoom / 1.8) / min(u_resolution.x, u_resolution.y);
+    vec2 p = (uv - u_center) * u_resolution * pixel;
     float radius = length(p);
-    float pull = u_pull;
-    float horizon = 0.205 * (1.0 - 0.09 * pull);
-    float drift = u_time * 1.18 + (1.0 - u_intro) * 0.42;
-    float outside = smoothstep(horizon - 0.006, horizon + 0.028, radius);
-    float sideways = abs(p.x);
-    float reach = aspect.x * 0.61 * (u_zoom / 1.8);
-
-    // Sample the same beat at later times as the light travels toward either edge.
-    float side = smoothstep(-0.26, 0.26, p.x);
-    float travel = smoothstep(horizon, reach, sideways);
-    float clock = mod(u_time + side * 0.53 + 0.25, cycle);
-    float phase = mod(clock - travel * 0.63, cycle);
-    float level = ribbonLevel(phase);
-    float upperBias = max(1.0 - smoothstep(2.45, 3.36, phase), smoothstep(4.70, 5.92, phase));
-    float upperStrength = level * mix(0.16, 1.0, upperBias);
-    // The lower image catches the returning light first, then recedes as the upper sheet fills.
-    float returning = smoothstep(3.48, 4.23, phase) * (1.0 - smoothstep(4.55, 5.5, phase));
-    float lowerStrength = max(level * mix(0.86, 0.29, upperBias), returning * 0.82);
-    float upperLight = stream(p, -1.0, upperStrength, drift, pull);
-    float lowerLight = stream(p, 1.0, lowerStrength, -drift - 1.9, pull);
-
-    // Use the nearby light sheets to modulate the accretion rim.
-    float rimDistance = radius - horizon;
-    float reflection = 0.0;
-    if (abs(rimDistance) < 0.024) {
-      vec2 nearRim = p * ((horizon + 0.10) / radius);
-      float nearbyLight = stream(nearRim, -1.0, upperStrength, drift, pull) +
-        stream(nearRim, 1.0, lowerStrength, -drift - 1.9, pull);
-      float highlight = sqrt(clamp(nearbyLight, 0.0, 1.0));
-      // Keep a fine cherry edge even as the light sheets fall away.
-      float rimWidth = max(0.0008, 0.92 * (u_zoom / 1.8) / min(u_resolution.x, u_resolution.y));
-      float breath = 0.90 + 0.10 * cos(6.2831853 * clock / cycle);
-      reflection = (band(rimDistance, rimWidth) * (0.88 + 0.12 * highlight)
-        + band(rimDistance, 0.009) * (0.085 + 0.055 * highlight) * breath) * u_ringIntensity;
+    float horizon = 1.0 - 0.12 * u_pull;
+    float distanceToRim = radius - horizon;
+    if (distanceToRim < -0.065) {
+      gl_FragColor = vec4(0.0);
+      return;
     }
 
-    float wisps = curledWisp(p, mod(u_time + 0.24, cycle)) +
-      curledWisp(-p, mod(u_time - 0.19, cycle)) * 0.76;
-    float exposure = (upperLight + lowerLight + wisps) * outside;
-    // Roll off the highlights so the brightest ribbons retain their fine detail.
-    float brightness = min(exposure, 0.70) + 0.30 * (1.0 - exp(-max(exposure - 0.70, 0.0) * 4.2));
-    float opacity = smoothstep(0.003, 1.0, brightness);
-    vec3 colorCycle = 0.94 + 0.06 * cos(u_time * u_colorSpeed + u_colorShift);
-    vec3 color = mix(u_edgeColor, u_coreColor, smoothstep(0.04, 0.78, brightness)) * colorCycle;
-    // Dither the glow at sub-visible intensity to smooth dark gradient steps.
-    float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711, 0.00584)))) - 0.5;
-    float alpha = (opacity + dither * opacity * (1.0 - opacity) * 0.012)
-      * u_opacity * u_intro;
-    // Keep moving ribbons subdued under the text, leaving the rim visible.
-    vec2 offset = abs(uv - u_center);
-    float textMask = (1.0 - smoothstep(0.25, 0.47, offset.x))
-      * (1.0 - smoothstep(0.09, 0.25, offset.y));
-    alpha *= 1.0 - 0.68 * textMask;
-    // Composite the rim independently to keep smoke and glints neutral.
-    float rim = clamp(reflection, 0.0, 1.0) * u_intro * u_opacity;
-    gl_FragColor = vec4(mix(color * alpha, u_rimColor, rim), rim + alpha * (1.0 - rim));
+    float intro = 1.0 - u_intro;
+    float time = u_time - 0.85 * intro * intro * intro;
+    float turn = time * (6.2831853 / 6.0);
+    float orbit = (u_orbSize / 0.75) * (1.0 - 0.25 * u_pull + 0.1 * intro);
+    float flux = emission(p / orbit, turn, time, pixel / orbit);
+    flux *= smoothstep(-pixel, pixel, distanceToRim);
+
+    // The hot core has a narrow color transition. Keep the diffuse orange
+    // scatter outside it so the silhouette stays clean on high-DPI screens.
+    float heat = clamp(flux * u_contrast / 3.5, 0.0, 1.09);
+    float intensity = smoothstep(0.012, 0.08, heat) * (heat - 0.44 * max(heat - 0.88, 0.0));
+    vec3 tint = mix(u_edgeColor, u_coreColor, smoothstep(0.45, 0.93, heat));
+
+    // Sample the disk just outside the shadow along the same ray. Only the
+    // section next to a passing stream picks up a bright white reflection.
+    float rim = 0.0;
+    if (abs(distanceToRim) < 0.065) {
+      vec2 ray = p / radius;
+      float reflected = emission(ray * (horizon + 0.09) / orbit, turn, time, pixel / orbit);
+      float d = distanceToRim / max(0.0035, pixel * 0.72);
+      rim = exp(-d*d) * (0.145 + 1.22 * reflected);
+      rim += 0.21 * reflected * exp(-abs(distanceToRim) * 65.0);
+      rim = clamp(rim * u_ringIntensity, 0.0, 1.0);
+    }
+    float alpha = mix(intensity, 1.0, rim);
+    vec3 color = mix(tint * intensity, u_rimColor, rim);
+    gl_FragColor = vec4(color, alpha) * (u_opacity * u_intro);
   }
 `;
 
@@ -263,38 +204,34 @@ export default function BlackHoleBackground() {
 
     const resolution = gl.getUniformLocation(program, "u_resolution");
     const center = gl.getUniformLocation(program, "u_center");
-    const pointer = gl.getUniformLocation(program, "u_pointer");
     const pullAmount = gl.getUniformLocation(program, "u_pull");
     const time = gl.getUniformLocation(program, "u_time");
     const intro = gl.getUniformLocation(program, "u_intro");
     const shaderSettings = {
-      zoom: classic.zoom,
-      particleCount: classic.particleCount,
-      orbSize: classic.orbSize,
-      glow: classic.glow,
-      contrast: classic.contrast,
-      distanceFade: classic.distanceFade,
-      mirrorSplits: classic.mirrorSplits,
-      warp: Number(classic.warp),
-      colorSpeed: classic.colorSpeed,
-      bloom: classic.bloom,
-      ringIntensity: classic.ringIntensity,
-      opacity: classic.opacity,
+      zoom: ember.zoom,
+      particleCount: ember.particleCount,
+      orbSize: ember.orbSize,
+      glow: ember.glow,
+      contrast: ember.contrast,
+      distanceFade: ember.distanceFade,
+      bloom: ember.bloom,
+      ringIntensity: ember.ringIntensity,
+      opacity: ember.opacity,
     };
     for (const [name, value] of Object.entries(shaderSettings)) {
       gl.uniform1f(gl.getUniformLocation(program, `u_${name}`), value);
     }
     const colors = {
-      coreColor: rendererColor("--hero-highlight", "#e2e3e6"),
-      edgeColor: rendererColor("--hero-smoke", "#8a8d93"),
-      rimColor: rendererColor("--hero-rim", "#c8102e"),
+      coreColor: rendererColor("--hero-highlight", "#ffe7c2"),
+      edgeColor: rendererColor("--hero-edge", "#ff7a27"),
+      rimColor: rendererColor("--hero-rim", "#ffffff"),
     };
     for (const [name, hex] of Object.entries(colors)) {
       const rgb = parseInt(hex.slice(1), 16);
       gl.uniform3f(gl.getUniformLocation(program, `u_${name}`),
         ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
     }
-    gl.uniform3f(gl.getUniformLocation(program, "u_colorShift"), classic.colorShiftR, classic.colorShiftG, classic.colorShiftB);
+    const narrow = matchMedia("(max-width: 639px)");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const events = new AbortController();
     const options = { signal: events.signal, passive: true };
@@ -306,10 +243,7 @@ export default function BlackHoleBackground() {
     let elapsed = 0;
     let visibleTime = 0;
     let hovering = false;
-    let mouseX = 0;
-    let mouseY = 0;
-    let easedX = 0;
-    let easedY = 0;
+    let hoverSpeed = 0;
     let clickTime = -Infinity;
 
     function schedule() {
@@ -323,36 +257,34 @@ export default function BlackHoleBackground() {
         const { clientWidth: width, clientHeight: height } = layer;
         if (!width || !height) return;
         const budget = width < 640 ? mobilePixelBudget : desktopPixelBudget;
-        const scale = Math.min(window.devicePixelRatio || 1, classic.dpr, Math.sqrt(budget / (width * height)));
+        const scale = Math.min(window.devicePixelRatio || 1, ember.dpr, Math.sqrt(budget / (width * height)));
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
-        gl.uniform2f(center, 0.5, matchMedia("(max-width: 639px)").matches ? 0.28 : 0.5);
+        gl.uniform2f(center, 0.5, narrow.matches ? 0.28 : 0.5);
       }
 
       if (dirty || !previous || timestamp - previous >= 32) {
-        const still = motion.matches || classic.paused;
+        const still = motion.matches || ember.paused;
         if (previous && !still) {
-          const seconds = (timestamp - previous) / 1000;
+          const seconds = Math.min(0.1, (timestamp - previous) / 1000);
           visibleTime += seconds;
-          const hoverSpeed = hovering ? 0.16 * classic.cursorIntensity : 0;
-          elapsed += seconds * classic.speed * (1 + hoverSpeed);
+          const targetSpeed = hovering ? 0.28 * ember.cursorIntensity : 0;
+          hoverSpeed += (targetSpeed - hoverSpeed) * (1 - Math.exp(-seconds * 6));
+          elapsed += seconds * ember.speed * (1 + hoverSpeed);
         }
         previous = timestamp;
-        easedX = still ? 0 : easedX + (mouseX - easedX) * 0.12;
-        easedY = still ? 0 : easedY + (mouseY - easedY) * 0.12;
-        gl.uniform2f(pointer, easedX * classic.cursorIntensity, easedY * classic.cursorIntensity);
-        gl.uniform1f(time, motion.matches ? 0 : elapsed);
-        gl.uniform1f(intro, still || !classic.intro ? 1 : Math.min(1, visibleTime / 0.72));
+        gl.uniform1f(time, still ? 0 : elapsed);
+        gl.uniform1f(intro, still || !ember.intro ? 1 : Math.min(1, visibleTime / 0.72));
         const age = still ? 1 : Math.min(1, (visibleTime - clickTime) / 1.15);
-        const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2 * classic.cursorIntensity;
+        const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2 * ember.cursorIntensity;
         gl.uniform1f(pullAmount, pull);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (!layer.dataset.renderer) layer.dataset.renderer = "webgl";
+        if (layer.dataset.renderer !== "webgl") layer.dataset.renderer = "webgl";
         dirty = false;
       }
-      if (!motion.matches && !classic.paused) schedule();
+      if (!motion.matches && !ember.paused) schedule();
     };
 
     function refresh() {
@@ -376,24 +308,20 @@ export default function BlackHoleBackground() {
     viewport.observe(hero);
     const size = new ResizeObserver(refresh);
     size.observe(layer);
+    window.addEventListener("resize", refresh, options);
     motion.addEventListener("change", () => {
       previous = 0;
       refresh();
     }, options);
     document.addEventListener("visibilitychange", activate, options);
-    hero.addEventListener("pointermove", event => {
-      if (!classic.cursorInteraction || classic.paused || event.pointerType !== "mouse" || motion.matches) return;
-      hovering = true;
-      const rect = hero.getBoundingClientRect();
-      mouseX = (event.clientX - rect.left) / rect.width - 0.5;
-      mouseY = (event.clientY - rect.top) / rect.height - 0.5;
+    hero.addEventListener("pointerenter", event => {
+      hovering = ember.cursorInteraction && event.pointerType === "mouse";
     }, options);
     hero.addEventListener("pointerleave", () => {
       hovering = false;
-      mouseX = mouseY = 0;
     }, options);
     hero.addEventListener("click", event => {
-      if (!classic.cursorInteraction || classic.paused || motion.matches || !event.detail || !(event.target instanceof Element) ||
+      if (!ember.cursorInteraction || ember.paused || motion.matches || !event.detail || !(event.target instanceof Element) ||
           event.target.closest("a, button, input, select, textarea, [role='button'], [contenteditable]")) return;
       clickTime = visibleTime;
       schedule();
