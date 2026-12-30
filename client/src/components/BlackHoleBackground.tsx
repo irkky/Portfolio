@@ -1,24 +1,9 @@
 import { rendererColor } from "@/lib/rendererColor";
-import { useEffect, useRef } from "react";
+import { blackHoleLens, lensHeight, lensWidth } from "@/lib/blackHoleLens";
+import { useEffect, useReducer, useRef } from "react";
+import { usePortfolioInitialization } from "./PortfolioInitialization";
+import fragmentSource from "./blackHole.frag?raw";
 
-// Local Ember palette and motion settings for the procedural lens.
-const ember = {
-  speed: 1,
-  zoom: 1.8,
-  particleCount: 13,
-  orbSize: 0.75,
-  glow: 0.08,
-  contrast: 3.5,
-  distanceFade: 0.35,
-  bloom: 1.2,
-  ringIntensity: 1,
-  opacity: 1,
-  cursorInteraction: true,
-  cursorIntensity: 1,
-  intro: true,
-  paused: false,
-  dpr: 2,
-} as const;
 // Limit high-DPI oversampling to a 4K buffer on desktop and QHD on phones.
 const desktopPixelBudget = 3840 * 2160;
 const mobilePixelBudget = 1440 * 2560;
@@ -27,128 +12,6 @@ const vertexSource = `
   attribute vec2 a_position;
   void main() {
     gl_Position = vec4(a_position, 0.0, 1.0);
-  }
-`;
-
-const fragmentSource = `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-  precision highp float;
-  #else
-  precision mediump float;
-  #endif
-  uniform vec2 u_resolution;
-  uniform vec2 u_center;
-  uniform float u_pull;
-  uniform float u_time;
-  uniform float u_intro;
-  uniform float u_zoom;
-  uniform float u_particleCount;
-  uniform float u_orbSize;
-  uniform float u_glow;
-  uniform float u_contrast;
-  uniform float u_distanceFade;
-  uniform float u_bloom;
-  uniform float u_ringIntensity;
-  uniform float u_opacity;
-  uniform vec3 u_coreColor;
-  uniform vec3 u_edgeColor;
-  uniform vec3 u_rimColor;
-
-  // An edge-on stream seen along two paths, above and below the shadow.
-  // All distances are in horizon radii. The bend compresses the stream to
-  // a filament near the axis, then releases it into a much broader plume.
-  float stream(vec2 p, float path, float turn, float time, float pixel) {
-    float x = p.x;
-    float side = x * inversesqrt(1.0 + x*x);
-    float upper = step(0.0, path);
-    // A second, delayed image of the receding side appears at wide angles.
-    float delay = pow(max(0.0, path * side), 6.0);
-    float phase = turn - mix(0.16, 3.02, upper) + path * side - 0.42 * side * side - delay;
-    float light = cos(phase);
-    float envelope = smoothstep(-0.57, 0.065, light);
-    if (envelope <= 0.0) return 0.0;
-
-    float farSide = 0.5 - 0.5 * cos(turn - mix(-0.55, 2.5, upper));
-    float arch = 1.065 + farSide * mix(0.96, 1.03, upper);
-    float offset = 0.34 - 0.29 * smoothstep(0.25, 1.0, side) * (0.5 - 0.5 * cos(turn + 0.85));
-    float span = 1.22 + 0.62 * farSide;
-    float u = x / span;
-    float bend = 1.0 / (1.0 + u*u * (0.74 + 0.33 * u*u));
-    float axis = mix(offset, arch, bend);
-    float y = -path * p.y - axis;
-    float open = smoothstep(0.12, 2.28, abs(x));
-    float width = mix(0.033, 0.39, open) * (0.89 + 0.16 * light);
-    width *= 0.16 + 0.84 * envelope;
-    if (abs(y) > width * 3.6 + 0.1) return 0.0;
-
-    // Advect fine strands along the bent stream. Unequal speeds prevent the
-    // same wisps from repeating each time the disk completes a revolution.
-    float flow = path * x + time * 1.42;
-    float surge = sin(2.6 * flow + 0.7 * sin(3.2 * x + time));
-    float eddy = sin(4.8 * flow + 1.4 * surge - time * 0.76);
-    float flare = pow(0.5 + 0.5 * cos(u_particleCount * (side + path * turn) + surge), 3.0);
-    y += width * (0.026 * surge + 0.005 * eddy);
-    width *= 1.0 + 0.010 * eddy + 0.15 * (1.0 - open) * flare;
-    float d = y / max(width, pixel);
-    float lane = sin(10.0 * d + 1.8 * surge + eddy);
-    float wisp = sin(22.0 * d - 1.25 * eddy + 1.4 * flow);
-    float smoke = 0.55 * lane + 0.25 * wisp + 0.2 * eddy;
-    float density = max(0.0, abs(d) - 0.008 * smoke);
-    float softness = max(0.12, pixel / width);
-    float hot = 1.0 - smoothstep(0.88 - softness, 0.88 + softness, density);
-    float haloDistance = abs(y) / (width + 0.045 * envelope);
-    float halo = exp(-haloDistance * haloDistance * u_distanceFade * 2.3);
-    float beam = 0.44 * hot + 0.75 * halo * u_bloom / 1.2;
-    float streaks = 0.93 + 0.078 * smoke + u_glow * flare * (1.0 - 0.8 * open);
-    return beam * streaks * envelope * (0.94 + 0.06 * light);
-  }
-
-  float emission(vec2 p, float turn, float time, float pixel) {
-    float above = stream(p, 1.0, turn, time, pixel);
-    float below = stream(p, -1.0, turn, time, pixel);
-    return max(above, below) + 0.16 * min(above, below);
-  }
-
-  void main() {
-    vec2 uv = gl_FragCoord.xy / u_resolution;
-    uv.y = 1.0 - uv.y;
-    float pixel = (600.0 / 133.0) * (u_zoom / 1.8) / min(u_resolution.x, u_resolution.y);
-    vec2 p = (uv - u_center) * u_resolution * pixel;
-    float radius = length(p);
-    float horizon = 1.0 - 0.12 * u_pull;
-    float distanceToRim = radius - horizon;
-    if (distanceToRim < -0.065) {
-      gl_FragColor = vec4(0.0);
-      return;
-    }
-
-    float intro = 1.0 - u_intro;
-    float time = u_time - 0.85 * intro * intro * intro;
-    float turn = time * (6.2831853 / 6.0);
-    float orbit = (u_orbSize / 0.75) * (1.0 - 0.25 * u_pull + 0.1 * intro);
-    float flux = emission(p / orbit, turn, time, pixel / orbit);
-    flux *= smoothstep(-pixel, pixel, distanceToRim);
-
-    // The hot core has a narrow color transition. Keep the diffuse orange
-    // scatter outside it so the silhouette stays clean on high-DPI screens.
-    float heat = clamp(flux * u_contrast / 3.5, 0.0, 1.09);
-    float intensity = smoothstep(0.012, 0.08, heat) * (heat - 0.44 * max(heat - 0.88, 0.0));
-    vec3 tint = mix(u_edgeColor, u_coreColor, smoothstep(0.45, 0.93, heat));
-
-    // Sample the disk just outside the shadow along the same ray. Only the
-    // section next to a passing stream picks up a bright white reflection.
-    float rim = 0.0;
-    if (abs(distanceToRim) < 0.065) {
-      vec2 ray = p / radius;
-      float reflected = emission(ray * (horizon + 0.09) / orbit, turn, time, pixel / orbit);
-      float d = distanceToRim / max(0.0035, pixel * 0.72);
-      rim = exp(-d*d) * (0.145 + 1.22 * reflected);
-      rim += 0.21 * reflected * exp(-abs(distanceToRim) * 65.0);
-      rim = clamp(rim * u_ringIntensity, 0.0, 1.0);
-    }
-    float alpha = mix(intensity, 1.0, rim);
-    vec3 color = mix(tint * intensity, u_rimColor, rim);
-    gl_FragColor = vec4(color, alpha) * (u_opacity * u_intro);
   }
 `;
 
@@ -178,10 +41,25 @@ function createProgram(gl: WebGLRenderingContext) {
   return null;
 }
 
+// The noise tile is generated locally. A fixed seed keeps reduced-motion
+// frames stable across navigation, resizing, and graphics context recovery.
+function noiseTile() {
+  const noise = new Uint8Array(32 * 256 * 4);
+  let state = 421;
+  for (let i = 0; i < noise.length; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    noise[i] = state >>> 24;
+  }
+  return noise;
+}
+
 export default function BlackHoleBackground() {
+  const { pending } = usePortfolioInitialization();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [contextVersion, restoreContext] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
+    if (pending) return;
     const canvas = canvasRef.current;
     const layer = canvas?.parentElement;
     const hero = layer?.parentElement;
@@ -191,7 +69,12 @@ export default function BlackHoleBackground() {
     const program = createProgram(gl);
     if (!program) return;
     const triangle = gl.createBuffer();
-    if (!triangle) {
+    const lens = gl.createTexture();
+    const noise = gl.createTexture();
+    if (!triangle || !lens || !noise) {
+      gl.deleteBuffer(triangle);
+      gl.deleteTexture(lens);
+      gl.deleteTexture(noise);
       gl.deleteProgram(program);
       return;
     }
@@ -205,26 +88,35 @@ export default function BlackHoleBackground() {
     const resolution = gl.getUniformLocation(program, "u_resolution");
     const center = gl.getUniformLocation(program, "u_center");
     const pullAmount = gl.getUniformLocation(program, "u_pull");
+    const pulse = gl.getUniformLocation(program, "u_pulse");
     const time = gl.getUniformLocation(program, "u_time");
     const intro = gl.getUniformLocation(program, "u_intro");
-    const shaderSettings = {
-      zoom: ember.zoom,
-      particleCount: ember.particleCount,
-      orbSize: ember.orbSize,
-      glow: ember.glow,
-      contrast: ember.contrast,
-      distanceFade: ember.distanceFade,
-      bloom: ember.bloom,
-      ringIntensity: ember.ringIntensity,
-      opacity: ember.opacity,
-    };
-    for (const [name, value] of Object.entries(shaderSettings)) {
-      gl.uniform1f(gl.getUniformLocation(program, `u_${name}`), value);
-    }
+    const pointer = gl.getUniformLocation(program, "u_pointer");
+    const scroll = gl.getUniformLocation(program, "u_scroll");
+    const detail = gl.getUniformLocation(program, "u_detail");
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, lens);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, lensWidth, lensHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, blackHoleLens());
+    gl.uniform1i(gl.getUniformLocation(program, "u_lens"), 0);
+    gl.uniform2f(gl.getUniformLocation(program, "u_lensSize"), lensWidth, lensHeight);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, noise);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTile());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(gl.getUniformLocation(program, "u_noise"), 1);
+
     const colors = {
-      coreColor: rendererColor("--hero-highlight", "#ffe7c2"),
-      edgeColor: rendererColor("--hero-edge", "#ff7a27"),
-      rimColor: rendererColor("--hero-rim", "#ffffff"),
+      space: rendererColor("--hero-core", "#080808"),
+      outer: rendererColor("--hero-plasma", "#8b3514"),
+      edge: rendererColor("--hero-edge", "#ff7a27"),
+      gas: rendererColor("--hero-gas", "#ffb866"),
+      core: rendererColor("--hero-highlight", "#ffe7c2"),
+      rim: rendererColor("--hero-rim", "#fff8ed"),
     };
     for (const [name, hex] of Object.entries(colors)) {
       const rgb = parseInt(hex.slice(1), 16);
@@ -244,6 +136,12 @@ export default function BlackHoleBackground() {
     let visibleTime = 0;
     let hovering = false;
     let hoverSpeed = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let height = 1;
+    let scrollDepth = 0;
     let clickTime = -Infinity;
 
     function schedule() {
@@ -254,37 +152,46 @@ export default function BlackHoleBackground() {
       frame = 0;
       if (!visible || document.hidden || lost) return;
       if (dirty) {
-        const { clientWidth: width, clientHeight: height } = layer;
+        const width = layer.clientWidth;
+        height = layer.clientHeight;
         if (!width || !height) return;
         const budget = width < 640 ? mobilePixelBudget : desktopPixelBudget;
-        const scale = Math.min(window.devicePixelRatio || 1, ember.dpr, Math.sqrt(budget / (width * height)));
+        const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(budget / (width * height)));
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
+        gl.uniform1f(detail, narrow.matches ? 0 : 1);
         gl.uniform2f(center, 0.5, narrow.matches ? 0.28 : 0.5);
       }
 
       if (dirty || !previous || timestamp - previous >= 32) {
-        const still = motion.matches || ember.paused;
+        const still = motion.matches;
         if (previous && !still) {
           const seconds = Math.min(0.1, (timestamp - previous) / 1000);
           visibleTime += seconds;
-          const targetSpeed = hovering ? 0.28 * ember.cursorIntensity : 0;
+          const ease = 1 - Math.exp(-seconds * 5);
+          pointerX += (targetX - pointerX) * ease;
+          pointerY += (targetY - pointerY) * ease;
+          scrollDepth += (Math.min(1, Math.max(0, window.scrollY / height)) - scrollDepth) * ease;
+          const targetSpeed = hovering ? 0.22 : 0;
           hoverSpeed += (targetSpeed - hoverSpeed) * (1 - Math.exp(-seconds * 6));
-          elapsed += seconds * ember.speed * (1 + hoverSpeed);
+          elapsed += seconds * (1 + hoverSpeed);
         }
         previous = timestamp;
+        gl.uniform2f(pointer, still ? 0 : pointerX, still ? 0 : pointerY);
+        gl.uniform1f(scroll, still ? 0 : scrollDepth);
         gl.uniform1f(time, still ? 0 : elapsed);
-        gl.uniform1f(intro, still || !ember.intro ? 1 : Math.min(1, visibleTime / 0.72));
+        gl.uniform1f(intro, still ? 1 : Math.min(1, visibleTime / 1.65));
         const age = still ? 1 : Math.min(1, (visibleTime - clickTime) / 1.15);
-        const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2 * ember.cursorIntensity;
+        const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2;
         gl.uniform1f(pullAmount, pull);
+        gl.uniform1f(pulse, age);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (layer.dataset.renderer !== "webgl") layer.dataset.renderer = "webgl";
         dirty = false;
       }
-      if (!motion.matches && !ember.paused) schedule();
+      if (!motion.matches) schedule();
     };
 
     function refresh() {
@@ -315,22 +222,31 @@ export default function BlackHoleBackground() {
     }, options);
     document.addEventListener("visibilitychange", activate, options);
     hero.addEventListener("pointerenter", event => {
-      hovering = ember.cursorInteraction && event.pointerType === "mouse";
+      hovering = event.pointerType === "mouse";
+    }, options);
+    hero.addEventListener("pointermove", event => {
+      if (!hovering || motion.matches) return;
+      targetX = 2 * event.clientX / innerWidth - 1;
+      targetY = 2 * event.clientY / innerHeight - 1;
     }, options);
     hero.addEventListener("pointerleave", () => {
       hovering = false;
+      targetX = 0;
+      targetY = 0;
     }, options);
     hero.addEventListener("click", event => {
-      if (!ember.cursorInteraction || ember.paused || motion.matches || !event.detail || !(event.target instanceof Element) ||
+      if (motion.matches || !event.detail || !(event.target instanceof Element) ||
           event.target.closest("a, button, input, select, textarea, [role='button'], [contenteditable]")) return;
       clickTime = visibleTime;
       schedule();
     }, options);
-    canvas.addEventListener("webglcontextlost", () => {
+    canvas.addEventListener("webglcontextrestored", restoreContext, options);
+    canvas.addEventListener("webglcontextlost", event => {
+      event.preventDefault();
       lost = true;
       delete layer.dataset.renderer;
       activate();
-    }, options);
+    }, { signal: events.signal });
     schedule();
 
     return () => {
@@ -339,10 +255,12 @@ export default function BlackHoleBackground() {
       viewport.disconnect();
       size.disconnect();
       gl.deleteBuffer(triangle);
+      gl.deleteTexture(lens);
+      gl.deleteTexture(noise);
       gl.deleteProgram(program);
       delete layer.dataset.renderer;
     };
-  }, []);
+  }, [pending, contextVersion]);
 
   return (
     <div className="hero-black-hole" data-black-hole aria-hidden="true">

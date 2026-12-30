@@ -69,8 +69,11 @@
   --warning-text: var(--link);
   --info-text: var(--text-body);
 
-  --hero-core: #0a0a0a;
-  --hero-rim: #ffffff;
+  --hero-core: #080808;
+  --hero-shadow: #000000;
+  --hero-plasma: #8b3514;
+  --hero-gas: #ffb866;
+  --hero-rim: #fff8ed;
   --hero-edge: #ff7a27;
   --hero-highlight: #ffe7c2;
   --cursor-core: var(--text-subtle);

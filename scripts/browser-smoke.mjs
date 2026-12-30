@@ -532,7 +532,7 @@ try {
   await call("Emulation.setEmulatedMedia", { features: [] });
   await navigate("/", "Hi, I'm");
   await check(`getComputedStyle(document.querySelector(".hero-name")).color === "rgb(245, 243, 244)" &&
-    getComputedStyle(document.querySelector(".hero-black-hole")).backgroundColor === "rgb(10, 10, 10)" &&
+    getComputedStyle(document.querySelector(".hero-black-hole")).backgroundColor === "rgb(8, 8, 8)" &&
     getComputedStyle(document.body).backgroundColor === "rgb(13, 11, 12)" &&
     getComputedStyle(document.querySelector(".hero-cta")).backgroundColor === "rgb(245, 243, 244)"`,
     "The hero name and primary CTA are off-white over the Ember backdrop on the Jet Black page");

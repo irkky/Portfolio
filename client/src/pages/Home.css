@@ -24,7 +24,28 @@
   text-shadow: 0 1px 3px var(--hero-core), 0 2px 12px var(--hero-core), 0 0 32px var(--hero-core);
 }
 
-.hero-role {
+.hero-name, .hero-role {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* Follow the actual line box as the name wraps on narrow displays. */
+.hero-name::before, .hero-role::before {
+  content: "";
+  position: absolute;
+  inset: -.12em -.22em;
+  z-index: -1;
+  background: var(--hero-shadow);
+  opacity: .76;
+  border-radius: .48em;
+  filter: blur(.32em);
+  pointer-events: none;
+}
+
+/* Keep the surrounding copy and controls above the softened backdrops. */
+.hero-title > .blur-text-word, .hero-role, .hero-cta-area {
   position: relative;
   z-index: 1;
 }
@@ -42,7 +63,7 @@
   z-index: -1;
   inset: -1.85rem -.875rem;
   border-radius: 25%;
-  background: var(--hero-core);
+  background: var(--hero-shadow);
   filter: blur(1.85rem);
   opacity: .96;
   pointer-events: none;
@@ -120,7 +141,7 @@
 .hero-black-hole:not([data-renderer]) {
   background-image:
     radial-gradient(circle at 50% var(--hole-y),
-      var(--black-hole-surface) calc(var(--hole-radius) - 1px),
+      var(--hero-shadow) calc(var(--hole-radius) - 1px),
       color-mix(in srgb, var(--hero-rim) 36%, var(--hero-core)) var(--hole-radius),
       var(--black-hole-surface) calc(var(--hole-radius) + 1.5px),
       transparent calc(var(--hole-radius) + 3rem)),
@@ -133,9 +154,15 @@
 @media (max-width: 639px) {
   .hero-stage { padding-block: 4rem 5rem; }
   .hero-name { font-size: clamp(2.25rem, 10vw, 2.75rem); }
-  .hero-cta-area { width: min(100%, 15rem); }
+  /* Leave room for the floating assistant on the smallest screens. */
+  .hero-cta-area { width: clamp(9rem, 100% - 8.25rem, 15rem); }
   .hero-cta { width: 100%; }
   .hero-black-hole {
     --hole-y: 28%;
   }
+}
+
+@media (max-width: 374px) {
+  .hero-cta-area .hero-cta { padding-inline: .25rem; gap: .25rem; font-size: .8125rem; }
+  .hero-cta-area .hero-cta svg { width: .8125rem; height: .8125rem; }
 }
