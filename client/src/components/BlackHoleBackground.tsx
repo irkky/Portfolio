@@ -8,6 +8,11 @@ import fragmentSource from "./blackHole.frag?raw";
 const desktopPixelBudget = 3840 * 2160;
 const mobilePixelBudget = 1440 * 2560;
 
+function smoothStep(start: number, end: number, value: number) {
+  const t = Math.min(1, Math.max(0, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
 const vertexSource = `
   attribute vec2 a_position;
   void main() {
@@ -54,7 +59,7 @@ function noiseTile() {
 }
 
 // The astronaut shares the disk clock, including visibility pauses and impulses.
-export type OrbitListener = (time: number, orbit: number, pulseAge: number, scroll: number) => void;
+export type OrbitListener = (time: number, orbit: number, pulseAge: number, pullback: number) => void;
 export type OrbitRef = MutableRefObject<OrbitListener | null>;
 
 export default function BlackHoleBackground({ observer }: { observer: OrbitRef }) {
@@ -99,7 +104,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     const meteor = gl.getUniformLocation(program, "u_meteor");
     const intro = gl.getUniformLocation(program, "u_intro");
     const pointer = gl.getUniformLocation(program, "u_pointer");
-    const scroll = gl.getUniformLocation(program, "u_scroll");
+    const camera = gl.getUniformLocation(program, "u_camera");
     const detail = gl.getUniformLocation(program, "u_detail");
 
     gl.activeTexture(gl.TEXTURE0);
@@ -118,6 +123,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     gl.uniform1i(gl.getUniformLocation(program, "u_noise"), 1);
 
     const colors = {
+      background: rendererColor("--background", "#0d0b0c"),
       space: rendererColor("--hero-core", "#080808"),
       outer: rendererColor("--hero-plasma", "#8b3514"),
       edge: rendererColor("--hero-edge", "#ff7a27"),
@@ -153,7 +159,6 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     let pointerX = 0;
     let pointerY = 0;
     let height = 1;
-    let scrollDepth = 0;
     let clickTime = -Infinity;
 
     function schedule() {
@@ -191,14 +196,17 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
           const ease = 1 - Math.exp(-seconds * 5);
           pointerX += (targetX - pointerX) * ease;
           pointerY += (targetY - pointerY) * ease;
-          scrollDepth += (Math.min(1, Math.max(0, window.scrollY / height)) - scrollDepth) * ease;
           const targetSpeed = hovering ? 0.22 : 0;
           hoverSpeed += (targetSpeed - hoverSpeed) * (1 - Math.exp(-seconds * 6));
           elapsed += seconds * (1 + hoverSpeed);
         }
         previous = timestamp;
         gl.uniform2f(pointer, still ? 0 : pointerX, still ? 0 : pointerY);
-        gl.uniform1f(scroll, still ? 0 : scrollDepth);
+        // The hero starts flush below the fixed nav. Sample absolute travel so
+        // anchor jumps, direction changes and re-entry have no camera lag.
+        const progress = still ? 0 : window.scrollY / height;
+        const pullback = smoothStep(0.05, 0.5, progress);
+        gl.uniform2f(camera, pullback, smoothStep(0.5, 0.85, progress));
         gl.uniform1f(time, still ? 0 : elapsed);
         // Visible seconds exclude background tabs, offscreen time and hover acceleration.
         if (visibleTime >= meteorStart + meteorDuration) {
@@ -218,7 +226,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (layer.dataset.renderer !== "webgl") layer.dataset.renderer = "webgl";
         observer.current?.(still ? 0 : visibleTime, still ? 0 : elapsed,
-          still ? Infinity : visibleTime - clickTime, still ? 0 : scrollDepth);
+          still ? Infinity : visibleTime - clickTime, pullback);
         dirty = false;
       }
       if (!motion.matches) schedule();

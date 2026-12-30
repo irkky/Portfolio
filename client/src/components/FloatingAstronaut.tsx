@@ -58,7 +58,7 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     let hovering = false;
     let lost = false;
 
-    const render: OrbitListener = (now, orbit, pulseAge, scroll) => {
+    const render: OrbitListener = (now, orbit, pulseAge, pullback) => {
       if (!model || !area || lost) return;
       const { x, y, size, margin, right, ceiling, phone } = area;
       const still = motion.matches;
@@ -82,13 +82,13 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
       lookY += ((facing ? -.7 : clamp(dy / size, -1, 1) * proximity) - lookY) * ease;
       const move = still ? 0 : phone ? .28 : 1;
       const driftX = 17 * Math.sin(time * .43) + pull * 37 - 10 * lookX - 25 * (1 - intro);
-      const driftY = 13 * Math.sin(time * .67) + pull * 17 - 7 * lookY + 30 * scroll;
+      const driftY = 13 * Math.sin(time * .67) + pull * 17 - 7 * lookY + 30 * pullback;
       const left = clamp(x + move * driftX, margin, right);
       const top = clamp(y + move * driftY, margin, ceiling);
       button.style.transform = `translate3d(${left}px, ${top}px, 0) translate(-50%, -50%)`;
       button.style.opacity = String(intro);
       button.style.visibility = intro > 0 ? "visible" : "hidden";
-      model.draw(time, orbit, still ? 0 : lookX, still ? 0 : lookY, wave, pull);
+      model.draw(time, orbit, still ? 0 : lookX, still ? 0 : lookY, wave, pull, pullback);
     };
 
     function resize() {

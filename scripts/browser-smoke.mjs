@@ -299,7 +299,8 @@ try {
     const program = gl.getParameter(gl.CURRENT_PROGRAM);
     const uniform = name => gl.getUniform(program, gl.getUniformLocation(program, name));
     const [phase, , limit] = uniform('u_meteor');
-    return { time: uniform('u_skyTime'), phase, limit,
+    const [pullback, fade] = uniform('u_camera');
+    return { time: uniform('u_skyTime'), phase, limit, pullback, fade,
       clearance: document.querySelector('.hero-content').offsetTop - canvas.clientHeight * limit };
   })()`;
   for (const [width, height, deviceScaleFactor] of [[320, 605, 1], [768, 1024, 1], [1280, 800, 1], [1920, 1080, 1], [390, 844, 2]]) {
@@ -319,6 +320,8 @@ try {
       const sky = await evaluate(skyState);
       assert.equal(sky.time, 0);
       assert.equal(sky.phase, 0);
+      assert.equal(sky.pullback, 0);
+      assert.equal(sky.fade, 0);
       assert.ok(width === 320 ? sky.limit === 0 : sky.limit > 0 && sky.clearance >= 15,
         `Shooting star path does not respect the copy at ${width}px`);
       passed++;
@@ -337,12 +340,48 @@ try {
     }, "The first shooting star never appeared");
     assert.ok(Math.abs(streak.time - streak.phase - 7) < 0.001, "Hover changed shooting star timing");
     await until(() => evaluate(`${skyState}.phase === 0`), "Shooting star did not fade");
+    const scrollHero = fraction => evaluate(`window.scrollTo({
+      top: document.querySelector('.hero-stage').clientHeight * ${fraction}, behavior: 'instant'
+    })`);
+    const expectCamera = async (fraction, pullback, fade) => {
+      await scrollHero(fraction);
+      await until(async () => {
+        const sky = await evaluate(skyState);
+        return Math.abs(sky.pullback - pullback) < 0.01 && Math.abs(sky.fade - fade) < 0.01;
+      }, `Unexpected camera at ${fraction * 100}% of the hero`);
+    };
+    // Sample the midpoints of both easing curves, then reverse and jump home.
+    await expectCamera(0.275, 0.5, 0);
+    await expectCamera(0.5, 1, 0);
+    await expectCamera(0.675, 1, 0.5);
+    await expectCamera(0.9, 1, 1);
+    await expectCamera(0.275, 0.5, 0);
+    await expectCamera(0, 0, 0);
+    await check(`document.querySelector('#profile').getBoundingClientRect().top ===
+      document.querySelector('.hero-stage').getBoundingClientRect().bottom &&
+      document.querySelector('.hero-astronaut').clientWidth >= 44`, "Reversible camera preserves Profile position and astronaut target");
+    await expectCamera(0.675, 1, 0.5);
     await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await until(() => evaluate(`${skyState}.time === 0`), "Reduced motion did not restore the static sky");
+    await check(`${skyState}.pullback === 0 && ${skyState}.fade === 0`, "Reduced motion disables camera travel mid-scroll");
+    await scrollHero(0);
     passed++;
     console.log("PASS Shooting star appears after seven visible seconds and fades, and reduced motion restores the static sky");
   }
   await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
+  // Chrome can retain the old 100svh during a device switch. Wait for the
+  // new viewport height and a stable anchor before testing navigation.
+  let previousTop;
+  await until(async () => {
+    const top = await evaluate(`(() => {
+      const minHeight = parseFloat(getComputedStyle(document.querySelector('.hero-stage')).minHeight);
+      if (scrollY !== 0 || minHeight !== innerHeight - 64) return null;
+      return document.getElementById('projects').getBoundingClientRect().top;
+    })()`);
+    const settled = top !== null && top === previousTop;
+    previousTop = top;
+    return settled;
+  }, "Hero layout did not settle after resizing");
   await check(`!!document.querySelector('#home [data-black-hole]') && !document.querySelector('[data-neural-ascii]') &&
     getComputedStyle(document.querySelector('[data-black-hole]')).pointerEvents === 'none' &&
     getComputedStyle(document.documentElement).scrollBehavior === 'auto'`, "The black-hole hero replaces ASCII and respects reduced motion");

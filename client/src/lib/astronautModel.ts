@@ -198,9 +198,11 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
       renderer.dpr = 2;
       renderer.setSize(size, size);
     },
-    draw(t: number, orbit: number, lookX: number, lookY: number, wave: number, pull: number) {
+    draw(t: number, orbit: number, lookX: number, lookY: number, wave: number, pull: number, pullback: number) {
       uniforms.uOrbit.value = orbit;
       uniforms.uFlash.value = pull;
+      // Recede in 3D while preserving the canvas resolution and button hit area.
+      scene.scale.set(1 - .12 * pullback);
       scene.rotation.z = -.32 + .08 * Math.sin(.53 * t) - .075 * pull;
       body.rotation.set(-.08, .51 + .06 * Math.sin(.41 * t), .04 * Math.sin(.87 * t));
       body.scale.y = 1 + .007 * Math.sin(1.7 * t);

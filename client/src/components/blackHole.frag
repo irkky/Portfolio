@@ -10,7 +10,7 @@ uniform vec2 u_lensSize;
 uniform vec2 u_resolution;
 uniform vec2 u_center;
 uniform vec2 u_pointer;
-uniform float u_scroll;
+uniform vec2 u_camera; // pullback, fade into the page
 uniform float u_time;
 uniform float u_skyTime;
 uniform float u_pixelRatio;
@@ -20,6 +20,7 @@ uniform float u_pull;
 uniform float u_pulse;
 uniform float u_detail;
 
+uniform vec3 u_background;
 uniform vec3 u_space;
 uniform vec3 u_outer;
 uniform vec3 u_edge;
@@ -139,23 +140,29 @@ vec3 temperature(float power) {
 }
 
 void main() {
+  if (u_camera.y >= 1.0) {
+    gl_FragColor = vec4(u_background, 1.0);
+    return;
+  }
   vec2 uv = gl_FragCoord.xy / u_resolution;
   uv.y = 1.0 - uv.y;
   float reveal = smoothstep(0.0, 1.0, u_intro);
-  float scale = (0.83 + 0.17 * reveal) * (1.0 - 0.105 * u_pull + 0.032 * u_scroll);
+  float retreat = mix(0.15, 0.24, u_detail) * u_camera.x;
+  float scale = (0.83 + 0.17 * reveal) * (1.0 - 0.105 * u_pull) * (1.0 - retreat);
   float pixel = 1.0 / (0.2217 * min(u_resolution.x, u_resolution.y) * scale);
   vec2 p = (uv - u_center) * u_resolution * pixel;
-  p.y += 0.095 * u_scroll;
+  // Let the disk fall back slightly as the page carries the hero upward.
+  p.y -= 0.42 * u_camera.x;
   float r = length(p);
   float edge = r - 1.0;
   if (edge < -0.045) {
-    gl_FragColor = vec4(u_space * (1.0 - reveal), 1.0);
+    gl_FragColor = vec4(mix(u_space * (1.0 - reveal), u_background, u_camera.y), 1.0);
     return;
   }
 
   vec2 ray = p / r;
   float time = u_time - 1.7 * square(1.0 - reveal);
-  float tilt = 0.092 + 0.012 * u_pointer.y + 0.025 * u_scroll;
+  float tilt = 0.092 + 0.012 * u_pointer.y + 0.025 * u_camera.x;
   // A small, eased perturbation of the viewing direction leaves the
   // central shadow circular even during mouse motion and click impulses.
   vec2 disk = p + vec2(-p.y, p.x) * (0.045 + 0.026 * u_pointer.x);
@@ -185,19 +192,22 @@ void main() {
 
   // Compress the sky into arcs, with a faint inverted image near the rim.
   vec2 sky = p * (1.0 - 1.75 / (r*r)) + ray * pulse;
-  sky.y -= u_scroll * 0.075;
+  // Distant layers follow less of the camera move. Scale the point widths
+  // with their coordinates to keep individual stars sharp throughout.
+  float midScale = 1.0 - 0.48 * retreat;
+  float farScale = 1.0 - 0.84 * retreat;
   float point = pixel * max(1.0, 0.78 * u_pixelRatio);
   vec3 light = stars((sky + u_pointer * 0.035) * 2.4, point * 2.4 * 1.25, 0.71);
-  light += stars((sky + u_pointer * 0.018) * 4.8 + 13.0, point * 4.8 * 0.88, 0.39);
+  light += stars((sky * midScale + u_pointer * 0.018) * 4.8 + 13.0, point * midScale * 4.8 * 0.88, 0.39);
   if (u_detail > 0.5) {
-    light += stars((sky + u_pointer * 0.006) * 8.6 - 31.0, point * 8.6 * 0.72, 0.22);
+    light += stars((sky * farScale + u_pointer * 0.006) * 8.6 - 31.0, point * farScale * 8.6 * 0.72, 0.22);
   }
-  light += dust(sky + u_pointer * 0.012) * smoothstep(1.45, 2.65, r);
+  light += dust(sky * midScale + u_pointer * 0.012) * smoothstep(1.45, 2.65, r);
   // Quiet the sky behind the centered copy, especially below the disk on phones.
   vec2 margin = abs(uv - 0.5);
   float clearSky = smoothstep(0.28, 0.46, max(margin.x, margin.y));
   light *= mix(0.15, 1.0, clearSky);
-  light += shootingStar(uv);
+  light += shootingStar(uv) * (1.0 - u_camera.x);
   vec3 color = u_space + light * smoothstep(0.08, 0.52, edge) * exp(-6.0*power);
   float growth = smoothstep(0.0, 0.38, 1.45 * reveal - 0.16 * min(6.0, r) + 0.17);
   float glare = exp(-abs(disk.y) * 2.6) * smoothstep(0.94, 2.2, r);
@@ -210,5 +220,9 @@ void main() {
   float ring = exp(-square(edge / max(0.004, pixel * 0.84)));
   float echo = exp(-square((edge - 0.019) / max(0.002, pixel * 0.62)));
   color += illumination * (u_rim * (ring + 0.26 * echo) + u_edge * 0.31 * exp(-abs(edge)*32.0));
-  gl_FragColor = vec4(mix(u_space, color, reveal), 1.0);
+  // Blend the lower edge into Profile as soon as it comes into view.
+  float boundaryFade = smoothstep(0.0, 0.08, u_camera.x) * smoothstep(0.86, 1.0, uv.y);
+  float fade = mix(u_camera.y, 1.0, boundaryFade);
+  vec3 scene = min(mix(u_space, color, reveal), vec3(1.0));
+  gl_FragColor = vec4(mix(scene, u_background, fade), 1.0);
 }
