@@ -292,8 +292,19 @@ try {
     await delay(200);
     await check(`window.astroPose === document.querySelector('.hero-astronaut').style.transform`, "Reduced motion holds the astronaut still");
   }
-  for (const [width, height, deviceScaleFactor] of [[1920, 1080, 1], [390, 844, 2]]) {
-    await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+  // Inspect the actual shader inputs without adding any test hooks to the hero.
+  const skyState = `(() => {
+    const canvas = document.querySelector('[data-black-hole] canvas');
+    const gl = canvas.getContext('webgl');
+    const program = gl.getParameter(gl.CURRENT_PROGRAM);
+    const uniform = name => gl.getUniform(program, gl.getUniformLocation(program, name));
+    const [phase, , limit] = uniform('u_meteor');
+    return { time: uniform('u_skyTime'), phase, limit,
+      clearance: document.querySelector('.hero-content').offsetTop - canvas.clientHeight * limit };
+  })()`;
+  for (const [width, height, deviceScaleFactor] of [[320, 605, 1], [768, 1024, 1], [1280, 800, 1], [1920, 1080, 1], [390, 844, 2]]) {
+    // At phone widths a desktop scrollbar would take 15px from the hero.
+    await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: width < 640 });
     await until(() => evaluate(`(() => {
       const layer = document.querySelector('[data-black-hole]');
       const canvas = layer.querySelector('canvas');
@@ -305,9 +316,31 @@ try {
     })()`), `Ember canvas is being scaled up at ${width}px / ${deviceScaleFactor}x`);
     if (await evaluate(`document.querySelector('[data-black-hole]').dataset.renderer === 'webgl'`)) {
       await until(() => evaluate(astronautFits), `Astronaut did not clear the hero copy at ${width}px`);
+      const sky = await evaluate(skyState);
+      assert.equal(sky.time, 0);
+      assert.equal(sky.phase, 0);
+      assert.ok(width === 320 ? sky.limit === 0 : sky.limit > 0 && sky.clearance >= 15,
+        `Shooting star path does not respect the copy at ${width}px`);
+      passed++;
+      console.log(`PASS Static sky and shooting star clearance at ${width}px`);
     }
     passed++;
     console.log(`PASS Ember uses native resolution or CSS fallback at ${width}px / ${deviceScaleFactor}x`);
+  }
+  if (await evaluate(`document.querySelector('[data-black-hole]').dataset.renderer === 'webgl'`)) {
+    await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await call("Emulation.setEmulatedMedia", { features: [] });
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 314, y: 120 });
+    const streak = await until(async () => {
+      const sky = await evaluate(skyState);
+      return sky.phase > 0 && sky;
+    }, "The first shooting star never appeared");
+    assert.ok(Math.abs(streak.time - streak.phase - 7) < 0.001, "Hover changed shooting star timing");
+    await until(() => evaluate(`${skyState}.phase === 0`), "Shooting star did not fade");
+    await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await until(() => evaluate(`${skyState}.time === 0`), "Reduced motion did not restore the static sky");
+    passed++;
+    console.log("PASS Shooting star appears after seven visible seconds and fades, and reduced motion restores the static sky");
   }
   await call("Emulation.setDeviceMetricsOverride", { width: 375, height: 600, deviceScaleFactor: 1, mobile: false });
   await check(`!!document.querySelector('#home [data-black-hole]') && !document.querySelector('[data-neural-ascii]') &&

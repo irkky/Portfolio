@@ -12,6 +12,9 @@ uniform vec2 u_center;
 uniform vec2 u_pointer;
 uniform float u_scroll;
 uniform float u_time;
+uniform float u_skyTime;
+uniform float u_pixelRatio;
+uniform vec3 u_meteor; // progress, path variation, lower edge of clear sky
 uniform float u_intro;
 uniform float u_pull;
 uniform float u_pulse;
@@ -37,14 +40,57 @@ vec2 crossings(float impact, float angle) {
   return packedRadii.rb + packedRadii.ga / 255.0;
 }
 
-float stars(vec2 p, float pixel) {
-  vec2 grid = p * 3.6;
+vec3 stars(vec2 grid, float width, float brightness) {
   vec2 cell = floor(grid);
-  vec3 random = texture2D(u_noise, (cell + 0.5) / vec2(32.0, 256.0), -12.0).rgb;
-  vec2 delta = fract(grid) - (0.1 + 0.8 * random.xy);
-  float width = max(0.010, 3.6 * pixel) * (0.65 + 0.64 * random.z);
+  // Skew the tile lookup so the same group never repeats across a wide sky.
+  vec2 key = cell + vec2(5.0 * cell.y, 7.0 * cell.x);
+  vec4 seed = texture2D(u_noise, (key + 0.5) / vec2(32.0, 256.0), -12.0);
+  if (seed.z < 0.69) return vec3(0.0);
+  vec2 delta = fract(grid) - (0.14 + 0.72 * seed.xy);
+  width *= 0.78 + 0.34 * seed.w;
   float d2 = dot(delta, delta) / (width * width);
-  return smoothstep(0.55, 1.0, random.z) * (0.34 * exp(-d2) + 0.052 * exp(-0.15*d2));
+  float light = smoothstep(0.69, 1.0, seed.z) * brightness;
+  if (seed.z > 0.965) {
+    light *= 0.93 + 0.07 * sin(u_skyTime * (0.65 + seed.w) + TAU * seed.x);
+  }
+  vec3 tint = mix(vec3(0.77, 0.86, 1.0), u_core, seed.w);
+  return tint * light * (exp(-d2) + 0.12 * exp(-0.12 * d2));
+}
+
+vec3 dust(vec2 sky) {
+  // Stretch the noise along wisps, then bend their edges with a slower field.
+  vec2 uv = vec2(sky.x + 0.32 * sky.y, sky.y - 0.32 * sky.x);
+  uv += vec2(0.003, -0.001) * u_skyTime;
+  vec2 texel = 1.0 / vec2(32.0, 256.0);
+  vec3 cloud = texture2D(u_noise, uv * vec2(0.9, 1.8) * texel).rgb;
+  uv += (cloud.xy - 0.5) * 0.52;
+  float density = 0.55 * cloud.z + 0.45 * texture2D(u_noise, uv * vec2(3.1, 8.0) * texel).g;
+  if (u_detail > 0.5) {
+    density += 0.19 * (texture2D(u_noise, uv * vec2(13.0, 29.0) * texel).r - 0.5);
+  }
+  vec3 haze = mix(vec3(0.75, 0.79, 0.85), u_gas, cloud.x);
+  return haze * (0.052 * smoothstep(0.36, 0.94, density));
+}
+
+vec3 shootingStar(vec2 uv) {
+  float t = u_meteor.x;
+  if (t <= 0.0 || uv.x < 0.68 || uv.y > 0.21) return vec3(0.0);
+  float variation = u_meteor.y;
+  vec2 start = vec2(0.94 - 0.055 * variation, 0.024);
+  vec2 end = vec2(0.73 + 0.05 * variation, u_meteor.z * (0.76 + 0.24 * variation));
+  // Work in CSS pixels to keep the head circular and the trail hairline at any DPR.
+  vec2 travel = (end - start) * u_resolution / u_pixelRatio;
+  vec2 offset = (uv - mix(start, end, t)) * u_resolution / u_pixelRatio;
+  float distancePx = length(travel);
+  vec2 dir = travel / distancePx;
+  float behind = -dot(offset, dir);
+  float across = dot(offset, vec2(-dir.y, dir.x));
+  float tail = clamp(behind / (distancePx * min(t, 0.46)), 0.0, 1.0);
+  float streak = square(1.0 - tail) * exp(-square(across / (0.85 - 0.48 * tail)))
+    * smoothstep(-1.0, 0.0, behind);
+  float head = exp(-dot(offset, offset) * 0.58) + 0.14 * exp(-dot(offset, offset) * 0.055);
+  float fade = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.62, 1.0, t));
+  return fade * (u_rim * head * 0.72 + u_core * streak * 0.52);
 }
 
 // A tileable random field stretched along orbital streamlines. Finer
@@ -138,10 +184,21 @@ void main() {
   float power = (direct + 0.47 * secondary) * polarFade;
 
   // Compress the sky into arcs, with a faint inverted image near the rim.
-  vec2 sky = p * (1.0 - 1.75 / (r*r)) + ray * pulse + u_pointer * 0.026;
+  vec2 sky = p * (1.0 - 1.75 / (r*r)) + ray * pulse;
   sky.y -= u_scroll * 0.075;
-  float starlight = stars(sky, pixel) * smoothstep(0.08, 0.52, edge);
-  vec3 color = u_space + vec3(0.91, 0.94, 1.0) * starlight * exp(-6.0*power);
+  float point = pixel * max(1.0, 0.78 * u_pixelRatio);
+  vec3 light = stars((sky + u_pointer * 0.035) * 2.4, point * 2.4 * 1.25, 0.71);
+  light += stars((sky + u_pointer * 0.018) * 4.8 + 13.0, point * 4.8 * 0.88, 0.39);
+  if (u_detail > 0.5) {
+    light += stars((sky + u_pointer * 0.006) * 8.6 - 31.0, point * 8.6 * 0.72, 0.22);
+  }
+  light += dust(sky + u_pointer * 0.012) * smoothstep(1.45, 2.65, r);
+  // Quiet the sky behind the centered copy, especially below the disk on phones.
+  vec2 margin = abs(uv - 0.5);
+  float clearSky = smoothstep(0.28, 0.46, max(margin.x, margin.y));
+  light *= mix(0.15, 1.0, clearSky);
+  light += shootingStar(uv);
+  vec3 color = u_space + light * smoothstep(0.08, 0.52, edge) * exp(-6.0*power);
   float growth = smoothstep(0.0, 0.38, 1.45 * reveal - 0.16 * min(6.0, r) + 0.17);
   float glare = exp(-abs(disk.y) * 2.6) * smoothstep(0.94, 2.2, r);
   float corona = exp(-abs(edge) * 4.2);

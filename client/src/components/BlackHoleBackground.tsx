@@ -94,6 +94,9 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     const pullAmount = gl.getUniformLocation(program, "u_pull");
     const pulse = gl.getUniformLocation(program, "u_pulse");
     const time = gl.getUniformLocation(program, "u_time");
+    const skyTime = gl.getUniformLocation(program, "u_skyTime");
+    const pixelRatio = gl.getUniformLocation(program, "u_pixelRatio");
+    const meteor = gl.getUniformLocation(program, "u_meteor");
     const intro = gl.getUniformLocation(program, "u_intro");
     const pointer = gl.getUniformLocation(program, "u_pointer");
     const scroll = gl.getUniformLocation(program, "u_scroll");
@@ -138,6 +141,11 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     let previous = 0;
     let elapsed = 0;
     let visibleTime = 0;
+    const copy = hero.querySelector<HTMLElement>(".hero-content");
+    let skyLimit = 0;
+    let meteorStart = 7;
+    let meteorDuration = 1;
+    let meteorVariation = 0.5;
     let hovering = false;
     let hoverSpeed = 0;
     let targetX = 0;
@@ -165,6 +173,12 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
         canvas.height = Math.round(height * scale);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(resolution, canvas.width, canvas.height);
+        gl.uniform1f(pixelRatio, scale);
+        // Keep the entire streak in the clear sky above the first line of text.
+        const clearance = (copy?.offsetTop ?? 0) - 16;
+        skyLimit = width >= 350 && clearance >= 60
+          ? Math.min(clearance / height, narrow.matches ? 0.11 : 0.18)
+          : 0;
         gl.uniform1f(detail, narrow.matches ? 0 : 1);
         gl.uniform2f(center, 0.5, narrow.matches ? 0.28 : 0.5);
       }
@@ -186,6 +200,16 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
         gl.uniform2f(pointer, still ? 0 : pointerX, still ? 0 : pointerY);
         gl.uniform1f(scroll, still ? 0 : scrollDepth);
         gl.uniform1f(time, still ? 0 : elapsed);
+        // Visible seconds exclude background tabs, offscreen time and hover acceleration.
+        if (visibleTime >= meteorStart + meteorDuration) {
+          meteorStart += 18 + Math.random() * 14;
+          meteorDuration = 0.8 + Math.random() * 0.4;
+          meteorVariation = Math.random();
+        }
+        const phase = !still && skyLimit && visibleTime >= meteorStart
+          ? (visibleTime - meteorStart) / meteorDuration : 0;
+        gl.uniform1f(skyTime, still ? 0 : visibleTime);
+        gl.uniform3f(meteor, phase, meteorVariation, skyLimit);
         gl.uniform1f(intro, still ? 1 : Math.min(1, visibleTime / 1.65));
         const age = still ? 1 : Math.min(1, (visibleTime - clickTime) / 1.15);
         const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2;
@@ -221,6 +245,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     viewport.observe(hero);
     const size = new ResizeObserver(refresh);
     size.observe(layer);
+    if (copy) size.observe(copy);
     window.addEventListener("resize", refresh, options);
     motion.addEventListener("change", () => {
       previous = 0;
