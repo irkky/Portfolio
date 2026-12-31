@@ -1,6 +1,7 @@
 import { Camera, Color, Geometry, Mesh, Program, Renderer, Transform, type OGLRenderingContext } from "ogl";
 import fragment from "@/components/astronaut.frag?raw";
 import { rendererColor } from "./rendererColor";
+import type { AstronautPose } from "./astronautBehavior";
 
 const vertex = `
   attribute vec3 position, normal;
@@ -96,6 +97,7 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
     uHot: { value: new Color(rendererColor("--hero-highlight", "#ffe7c2")) },
     uOrbit: { value: 0 },
     uFlash: { value: 0 },
+    uGlint: { value: new Float32Array(2) },
   };
   const program = new Program(gl, { vertex, fragment, uniforms });
   if (!gl.getProgramParameter(program.program, gl.LINK_STATUS)) {
@@ -163,6 +165,11 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
       part.add([0, -.122, 0], [.105, .19, .11], suit, .76, 14);
       part.add([0, -.25, 0], [.099, .041, .10], metal, .45);
       part.add([0, -.278, 0], [.091, .02, .094], gasket, .45);
+      if (side < 0) {
+        // Cuff display on the outside of the left forearm.
+        part.add([-.092, -.192, .018], [.032, .061, .071], gasket, .35);
+        part.add([-.123, -.192, .018], [.006, .038, .045], uniforms.uHot.value, .35);
+      }
     });
     const hand = joint(elbow, [0, -.298, 0], part => {
       part.add([0, -.061, 0], [.08, .085, .058], shell, .78);
@@ -198,25 +205,34 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
       renderer.dpr = 2;
       renderer.setSize(size, size);
     },
-    draw(t: number, orbit: number, lookX: number, lookY: number, wave: number, pull: number, pullback: number) {
+    draw(t: number, orbit: number, pullback: number, pose: AstronautPose) {
+      const { lookX, lookY, attention, wrist, adjust, brace, lift, tilt, trail } = pose;
       uniforms.uOrbit.value = orbit;
-      uniforms.uFlash.value = pull;
+      uniforms.uFlash.value = pose.flash;
+      uniforms.uGlint.value[0] = pose.glintX;
+      uniforms.uGlint.value[1] = pose.glint;
       // Recede in 3D while preserving the canvas resolution and button hit area.
       scene.scale.set(1 - .12 * pullback);
-      scene.rotation.z = -.32 + .08 * Math.sin(.53 * t) - .075 * pull;
-      body.rotation.set(-.08, .51 + .06 * Math.sin(.41 * t), .04 * Math.sin(.87 * t));
+      const lean = -.19 * tilt - .14 * brace + .08 * lift + .07 * adjust;
+      scene.rotation.z = -.32 + .08 * Math.sin(.53 * t) + Math.max(-.21, Math.min(.21, lean));
+      body.rotation.set(-.08 + .1 * trail - .09 * lift + .11 * brace,
+        .51 + .06 * Math.sin(.41 * t) - .19 * attention + .12 * wrist, .04 * Math.sin(.87 * t));
       body.scale.y = 1 + .007 * Math.sin(1.7 * t);
-      helmet.rotation.set(.21 + lookY * .24, .11 + lookX * .31, .05 * Math.cos(.67 * t));
-      const lift = .5 - .5 * Math.cos(Math.PI * Math.min(1, 4 * wave, 4 * (1 - wave)));
+      helmet.rotation.set(.21 + lookY * .4, .11 + lookX * .41, .05 * Math.cos(.67 * t) + .1 * wrist);
       for (const { side, arm, elbow, hand, thigh, knee, boot } of limbs) {
         const swing = Math.sin(.8 * t + side);
         const greeting = side < 0 ? lift : 0;
-        arm.rotation.set(-.25 - .12 * swing, 0, side * (.52 + .10 * swing + .73 * greeting));
-        elbow.rotation.set(-.63 + .48 * greeting, 0, side * (.18 + 1.21 * greeting));
-        hand.rotation.set(-.12, 0, side * (.08 + .45 * greeting * Math.sin(wave * Math.PI * 6)));
-        thigh.rotation.set((side < 0 ? -1.01 : -.38) + .14 * swing, 0, side * .33);
-        knee.rotation.x = (side < 0 ? 1.46 : .78) + .13 * Math.cos(.69 * t + side);
-        boot.rotation.x = .18 + .08 * swing;
+        const check = side < 0 ? wrist : 0;
+        const spread = .52 + .1 * swing + .73 * greeting + .39 * brace + .17 * trail;
+        arm.rotation.set(-.25 - .12 * swing - .33 * check + .15 * adjust,
+          0, side * (spread - .4 * check) - .28 * tilt);
+        elbow.rotation.set(-.63 + .48 * greeting - .87 * check + .22 * brace,
+          -.46 * check, side * (.18 + 1.21 * greeting + .18 * greeting * pose.wave) + .86 * check);
+        hand.rotation.set(-.12 + .2 * check, 0, side * (.08 + .52 * greeting * pose.wave));
+        thigh.rotation.set((side < 0 ? -1.01 : -.38) + .14 * swing + side * .21 * adjust,
+          0, side * (.33 + .11 * trail) - .15 * brace - .19 * tilt);
+        knee.rotation.x = (side < 0 ? 1.46 : .78) + .13 * Math.cos(.69 * t + side) - .2 * brace + .12 * trail;
+        boot.rotation.x = .18 + .08 * swing - .11 * trail;
       }
       renderer.render({ scene, camera, sort: false, frustumCull: false });
     },

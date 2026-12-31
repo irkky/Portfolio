@@ -6,6 +6,7 @@ uniform vec3 uLight;
 uniform vec3 uHot;
 uniform float uOrbit;
 uniform float uFlash;
+uniform vec2 uGlint;
 
 // A small curved reflection of the two lensed arcs and the bright disk.
 // The disk clock also drives the glints, including during hover acceleration.
@@ -20,6 +21,8 @@ vec3 visor(vec3 n) {
   vec3 gold = vec3(.91, .48, .092);
   vec3 color = vec3(.06, .031, .017) + gold * (.13 + .61 * pow(abs(ray.y), 3.0));
   color += (gold + .22 * uHot) * image * flicker * (1.08 + uFlash);
+  vec2 glint = n.xy - mix(vec2(.71, .49), vec2(.21, .23), uGlint.x);
+  color += uHot * uGlint.y * .78 * exp(-dot(glint, glint) * 95.0);
   color += vec3(.79, .85, 1.0) * pow(max(0.0, dot(n, normalize(vec3(-.46,.65,.65)))), 32.0);
   return color + uLight * .52 * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
 }

@@ -74,6 +74,8 @@ try {
     passed++;
     console.log(`PASS ${label}`);
   };
+  // Let resize observers and the next layout pass finish before measuring geometry.
+  const settleLayout = () => evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
   const navigate = async (path, text, expectedPath = path) => {
     await call("Page.navigate", { url: origin + path });
     await until(() => evaluate(`location.pathname + location.hash === ${JSON.stringify(expectedPath)} && document.body.innerText.includes(${JSON.stringify(text)})`), `Page failed: ${path}`);
@@ -142,7 +144,8 @@ try {
     "All cards have covers without preloading video");
   const mediaKey = async (key, windowsVirtualKeyCode) => {
     for (const type of ["keyDown", "keyUp"]) {
-      await call("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
+      await call("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode,
+        text: key === "Enter" && type === "keyDown" ? "\r" : undefined });
     }
   };
   const openGallery = async title => {
@@ -184,10 +187,90 @@ try {
     document.querySelectorAll('.media-compare img').length === 2`, "Comparison slider owns arrow keys inside the gallery");
   await closeGallery();
   await check(`${allProjectsShown} && document.body.style.overflow === ''`, "Closing galleries preserves expanded projects and restores scrolling");
+  await check(`!performance.getEntriesByType('resource').some(entry => entry.name.includes('ProjectConstellation'))`, "The grid does not load the constellation");
+  const switchView = async name => {
+    await evaluate(`[...document.querySelectorAll('.project-views button')].find(button => button.textContent === '${name}').click()`);
+    await until(() => evaluate(`!!document.querySelector('${name === "Grid" ? "#project-grid" : ".sky-chart"}')`), "Project view did not switch");
+  };
+  await switchView("Constellation");
+  await check(`document.querySelectorAll('[data-star]').length === 16 &&
+    new Set([...document.querySelectorAll('[data-star]')].map(node => node.dataset.star)).size === 16 &&
+    document.querySelector('[data-star="16"]').ariaPressed === 'true' &&
+    document.querySelectorAll('.sky-links line').length === 5 &&
+    document.querySelectorAll('#sky-neighbors button').length === 3 && !document.querySelector('#project-grid')`,
+    "All stars appear once with Twiggy Genie selected and five connections");
+  await evaluate(`document.querySelector('[aria-controls="sky-neighbors"]').click()`);
+  await check(`[...document.querySelectorAll('#sky-neighbors button span')].map(el => el.firstChild.textContent).join('|') ===
+    'History of India|Article Forge|PARKLAB 3D|LegalMate|AI Calling System' &&
+    document.querySelector('#sky-neighbors small').textContent === 'Next.js · React · TypeScript'`, "Related projects rank by shared technology count and display the exact matches");
+  await evaluate(`document.querySelector('#sky-neighbors button').click()`);
+  await check(`document.activeElement.dataset.star === '11' && document.querySelector('#sky-preview-title').textContent === 'History of India'`,
+    "Following a connection focuses the destination star and updates its preview");
+  await mediaKey("ArrowRight", 39);
+  await check(`document.activeElement.matches('[data-star]:not([data-star="11"])') && document.querySelector('[data-star="11"]').ariaPressed === 'true'`, "Arrow navigation explores stars without changing selection");
+  await mediaKey("Enter", 13);
+  await check(`document.activeElement.ariaPressed === 'true'`, "Enter selects the focused star");
+  await evaluate(`document.querySelector('[data-star="16"]').click()`);
+  await evaluate(`document.querySelector('.sky-summary button').focus(); document.activeElement.click()`);
+  await until(() => evaluate(`document.activeElement?.getAttribute('aria-label') === 'Close project details'`), "Constellation did not open project details");
+  await evaluate(`document.querySelector('.media-open').focus(); document.activeElement.click()`);
+  await until(() => evaluate(`!!document.querySelector('dialog.media-gallery:modal')`), "Constellation gallery did not open");
+  await mediaKey("Escape", 27);
+  await until(() => evaluate(`document.activeElement.matches('.media-open')`), "Gallery did not return to project details");
+  await mediaKey("Escape", 27);
+  await until(() => evaluate(`!document.querySelector('[role=dialog]') && document.activeElement.matches('.sky-summary button')`), "Closing details did not restore the preview button");
+  await check(`document.querySelector('[data-star="16"]').ariaPressed === 'true' && document.body.style.overflow === ''`, "Gallery and details preserve the selected project and restore scrolling");
+  await switchView("Grid");
+  await check(allProjectsShown, "The expanded grid survives a constellation visit");
+  await switchView("Constellation");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await check(`getComputedStyle(document.querySelector('.sky-twinkle')).animationName === 'none'`, "Reduced motion keeps the star field still");
+  const chartFits = `(() => {
+    const chart = document.querySelector('.sky-chart').getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('.sky-node')].map(el => el.getBoundingClientRect());
+    const labels = [...document.querySelectorAll('.sky-label, .sky-heading')].map(el => el.getBoundingClientRect());
+    return document.documentElement.scrollWidth === document.documentElement.clientWidth && buttons.length > 0 &&
+      buttons.every(b => b.width >= 44 && b.height >= 44 && b.left >= chart.left && b.right <= chart.right && b.top >= chart.top && b.bottom <= chart.bottom) &&
+      labels.every((label, i) => labels.slice(i+1).every(other =>
+        label.right <= other.left || label.left >= other.right || label.bottom <= other.top || label.top >= other.bottom));
+  })()`;
+  for (const width of [900, 1024, 1440, 1920, 768, 375, 320]) {
+    await call("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: width < 900 });
+    await until(() => evaluate(`document.querySelectorAll('[data-star]').length === ${width < 900 ? 7 : 16} && ${chartFits}`), `Star chart does not fit at ${width}`);
+  }
+  await check(chartFits, "Project labels and touch targets fit from 320 to 1920 px");
+  await evaluate(`document.querySelector('.sky-toolbar button').click()`);
+  await check(`document.querySelectorAll('[data-cluster]').length === 5 && document.activeElement.dataset.cluster === 'GenAI' && ${chartFits}`, "Compact map returns to the originating category");
+  for (const [name, count] of [["Web", 2], ["Web Scraping", 1], ["3D & IoT", 2], ["Computer Vision", 4], ["GenAI", 7]]) {
+    await evaluate(`document.querySelector('[data-cluster="${name}"]').click()`);
+    await settleLayout();
+    await check(`document.querySelectorAll('[data-star]').length === ${count} && ${chartFits}`, `Compact ${name} cluster fits 320px`);
+    if (name !== "GenAI") await evaluate(`document.querySelector('.sky-toolbar button').click()`);
+  }
+  await evaluate(`document.querySelector('#sky-neighbors button').click()`);
+  await check(`document.querySelectorAll('[data-star]').length === 2 && document.activeElement.dataset.star === '11'`, "Compact related links move across categories");
+  await evaluate(`document.querySelector('#project-search').focus()`);
+  await call("Input.insertText", { text: "MCP" });
+  await until(() => evaluate(`document.querySelectorAll('[data-star]').length === 1 && document.querySelector('#sky-preview-title').textContent === 'Twiggy Genie'`), "Search did not select the single matching project");
+  await switchView("Grid");
+  await check(`document.querySelectorAll('#project-grid article').length === 1 && document.querySelector('#project-search').value === 'MCP'`, "Search persists across project views");
+  await switchView("Constellation");
+  await evaluate(`document.querySelector('#project-search').focus()`);
+  await call("Input.insertText", { text: "missing" });
+  await until(() => evaluate(`!document.querySelector('.sky-chart') && document.querySelector('#projects').textContent.includes("No projects found")`), "No results state missing");
+  await evaluate(`document.querySelector('#projects .case-panel button').click()`);
+  await until(() => evaluate(`!!document.querySelector('[data-cluster]')`), "Reset did not restore the five categories");
+  await call("Emulation.setEmulatedMedia", { features: [] });
+  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await switchView("Grid");
+  await evaluate(`${projectToggle}.click()`);
   await evaluate(`${projectToggle}.focus(); ${projectToggle}.click()`);
   await check(`${firstSixProjects} && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Show Less collapses to the original six");
   await evaluate(`${projectToggle}.click(); [...document.querySelectorAll('#projects button')].find(button => button.textContent.startsWith('GenAI')).click()`);
   await check(`document.querySelectorAll('#project-grid article').length === 6 && document.querySelector('#project-grid article h3').textContent === 'Twiggy Genie' && ${projectToggle}.getAttribute('aria-expanded') === 'false'`, "Twiggy Genie leads the collapsed GenAI category");
+  await switchView("Constellation");
+  await check(`document.querySelectorAll('[data-star]').length === 7 && document.querySelectorAll('.sky-links line').length === 2`, "The constellation respects the GenAI filter and limits connections to matches");
+  await switchView("Grid");
   await evaluate(`${projectToggle}.click()`);
   await check(`document.querySelectorAll('#project-grid article').length === 7`, "Show More reveals all seven GenAI projects");
   await evaluate(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Web Apps')).click()`);
@@ -243,6 +326,7 @@ try {
     await until(() => evaluate(`document.querySelectorAll('.architecture-node').length >= 5 && !!document.querySelector('.react-flow__edge-path')`), "Architecture canvas or connections did not load");
   };
   await openDiagram();
+  await settleLayout();
   await check(`(() => {
     const canvas = document.querySelector('.architecture-canvas').getBoundingClientRect();
     const controls = document.querySelector('.react-flow__controls').getBoundingClientRect();
@@ -346,8 +430,12 @@ try {
   if (await evaluate(`document.querySelector('[data-black-hole]').dataset.renderer === 'webgl'`)) {
     await until(() => evaluate(astronautFits), "Reduced-motion astronaut did not settle clear of the hero text");
     await evaluate(`window.astroPose = document.querySelector('.hero-astronaut').style.transform`);
+    await evaluate(`document.querySelector('.hero-astronaut').focus({ preventScroll: true })`);
+    await mediaKey("Enter", 13);
     await delay(200);
-    await check(`window.astroPose === document.querySelector('.hero-astronaut').style.transform`, "Reduced motion holds the astronaut still");
+    await check(`window.astroPose === document.querySelector('.hero-astronaut').style.transform &&
+      document.querySelector('.hero-astronaut').dataset.movable === 'false'`, "Reduced motion holds the astronaut still during a greeting");
+    await evaluate(`document.querySelector('.hero-astronaut').blur()`);
   }
   // Inspect the actual shader inputs without adding any test hooks to the hero.
   const skyState = `(() => {
@@ -357,7 +445,7 @@ try {
     const uniform = name => gl.getUniform(program, gl.getUniformLocation(program, name));
     const [phase, , limit] = uniform('u_meteor');
     const [pullback, fade] = uniform('u_camera');
-    return { time: uniform('u_skyTime'), phase, limit, pullback, fade,
+    return { time: uniform('u_skyTime'), phase, limit, pullback, fade, pulse: uniform('u_pulse'),
       clearance: document.querySelector('.hero-content').offsetTop - canvas.clientHeight * limit };
   })()`;
   for (const [width, height, deviceScaleFactor] of [[320, 605, 1], [768, 1024, 1], [1280, 800, 1], [1920, 1080, 1], [390, 844, 2]]) {
@@ -396,7 +484,61 @@ try {
       return sky.phase > 0 && sky;
     }, "The first shooting star never appeared");
     assert.ok(Math.abs(streak.time - streak.phase - 7) < 0.001, "Hover changed shooting star timing");
+    const astronaut = "document.querySelector('.hero-astronaut')";
+    const suitLight = `(() => {
+      const canvas = ${astronaut}.querySelector('canvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      const program = gl.getParameter(gl.CURRENT_PROGRAM);
+      const uniform = name => gl.getUniform(program, gl.getUniformLocation(program, name));
+      return { flash: uniform('uFlash'), glint: uniform('uGlint')[1] };
+    })()`;
+    await until(() => evaluate(`${suitLight}.glint > .05`), "The visor missed the shooting star");
     await until(() => evaluate(`${skyState}.phase === 0`), "Shooting star did not fade");
+    await until(() => evaluate(`${suitLight}.glint < .01`), "Meteor reflection did not fade");
+    const suitCenter = `(() => {
+      const box = ${astronaut}.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    })()`;
+    await evaluate(`window.suitClicks = 0; ${astronaut}.addEventListener('click', () => window.suitClicks++)`);
+    await call("Emulation.setTouchEmulationEnabled", { enabled: true });
+    const touchSuit = (type, point) => call("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+    const start = await evaluate(suitCenter);
+    await touchSuit("touchStart", start);
+    await touchSuit("touchMove", { x: start.x + 90, y: start.y + 3 });
+    await until(() => evaluate(`${astronaut}.dataset.dragging === 'true' && ${suitCenter}.x > ${start.x + 32}`), "Touch drag failed");
+    await check(`Math.abs(${suitCenter}.y - ${start.y}) < 4 && scrollY === 0 && ${astronautFits}`, "Horizontal touch drag preserves altitude and clearance");
+    await touchSuit("touchEnd");
+    await until(() => evaluate(`${suitCenter}.x < ${start.x + 14}`), "Release did not return to orbit");
+    await check(`window.suitClicks === 0 && ${skyState}.pulse === 1`, "A drag triggers neither a greeting nor a disk impulse");
+    await touchSuit("touchStart", await evaluate(suitCenter));
+    await touchSuit("touchEnd");
+    await until(() => evaluate("window.suitClicks === 1"), "Tap did not wave");
+    await check(`${skyState}.pulse === 1 && getComputedStyle(${astronaut}).touchAction.includes('pan-y')`, "A tap keeps the disk still and preserves page gestures");
+    await call("Emulation.setTouchEmulationEnabled", { enabled: false });
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await call("Input.dispatchMouseEvent", { type, x: 315, y: 104, button: "left", clickCount: 1 });
+    }
+    await until(() => evaluate(`${suitLight}.flash > .5 && ${skyState}.pulse < 1`), "The astronaut did not react to the black hole");
+    await check(astronautFits, "Gravity reaction stays clear of hero copy");
+    await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await until(() => evaluate(`${skyState}.pulse === 1 && ${suitCenter}.x > 140 && ${astronautFits}`), "Desktop astronaut did not settle");
+    const anchor = await evaluate(suitCenter);
+    await call("Input.dispatchMouseEvent", { type: "mousePressed", ...anchor, button: "left", clickCount: 1 });
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 750, y: 500, button: "left", buttons: 1 });
+    await until(() => evaluate(`${astronaut}.dataset.dragging === 'true' && ${suitCenter}.x > 300`), "Desktop pointer capture did not move the astronaut");
+    await check(`${astronautFits} && ${suitCenter}.x <= innerWidth * .32`, "Drag stays inside the upper-left flight area");
+    await call("Input.dispatchMouseEvent", { type: "mouseReleased", x: 750, y: 500, button: "left", clickCount: 1 });
+    await until(() => evaluate(`${suitCenter}.x < 200 && !${astronaut}.hasAttribute('data-dragging')`), "Desktop release did not settle");
+    await check(`window.suitClicks === 1 && ${skyState}.pulse === 1`, "Mouse release does not activate the hero or wave");
+    await evaluate(`${astronaut}.focus({ preventScroll: true })`);
+    const beforeKey = await evaluate(suitCenter);
+    await mediaKey("ArrowRight", 39);
+    await until(() => evaluate(`${suitCenter}.x > ${beforeKey.x + 12}`), "Keyboard nudge failed");
+    await mediaKey("Enter", 13);
+    await check(`window.suitClicks === 2 && ${astronautFits} && scrollY === 0`, "Keyboard nudges and greetings keep focus in the hero");
+    await evaluate(`${astronaut}.blur()`);
+    await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await until(() => evaluate(`${suitCenter}.x < 130 && ${astronautFits}`), "Phone flight area did not restore");
     const scrollHero = fraction => evaluate(`window.scrollTo({
       top: document.querySelector('.hero-stage').clientHeight * ${fraction}, behavior: 'instant'
     })`);
@@ -660,6 +802,7 @@ try {
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await until(() => evaluate(`Math.max(...${glyphPressure}) === 0`), "The wordmark did not reset for reduced motion");
   await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
+  await settleLayout();
   const tallMobileFooter = `(() => {
     const footer = document.querySelector('.signature-footer');
     return footer.getBoundingClientRect().height < innerHeight * 0.9 &&

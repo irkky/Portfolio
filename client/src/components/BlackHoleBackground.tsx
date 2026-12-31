@@ -1,4 +1,5 @@
 import { rendererColor } from "@/lib/rendererColor";
+import type { Meteor } from "@/lib/astronautBehavior";
 import { blackHoleLens, lensHeight, lensWidth } from "@/lib/blackHoleLens";
 import { useEffect, useReducer, useRef, type MutableRefObject } from "react";
 import { usePortfolioInitialization } from "./PortfolioInitialization";
@@ -59,7 +60,7 @@ function noiseTile() {
 }
 
 // The astronaut shares the disk clock, including visibility pauses and impulses.
-export type OrbitListener = (time: number, orbit: number, pulseAge: number, pullback: number) => void;
+export type OrbitListener = (time: number, orbit: number, pulseAge: number, pullback: number, meteor: Meteor | null) => void;
 export type OrbitRef = MutableRefObject<OrbitListener | null>;
 
 export default function BlackHoleBackground({ observer }: { observer: OrbitRef }) {
@@ -102,6 +103,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
     const skyTime = gl.getUniformLocation(program, "u_skyTime");
     const pixelRatio = gl.getUniformLocation(program, "u_pixelRatio");
     const meteor = gl.getUniformLocation(program, "u_meteor");
+    const path = gl.getUniformLocation(program, "u_meteorPath");
     const intro = gl.getUniformLocation(program, "u_intro");
     const pointer = gl.getUniformLocation(program, "u_pointer");
     const camera = gl.getUniformLocation(program, "u_camera");
@@ -218,6 +220,15 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
           ? (visibleTime - meteorStart) / meteorDuration : 0;
         gl.uniform1f(skyTime, still ? 0 : visibleTime);
         gl.uniform3f(meteor, phase, meteorVariation, skyLimit);
+        let streak: Meteor | null = null;
+        if (phase > 0 && pullback < 1) {
+          // Feed both renderers the same trajectory in top-left, normalized coordinates.
+          const fromX = .94 - .055 * meteorVariation;
+          const toX = .73 + .05 * meteorVariation;
+          const toY = skyLimit * (.76 + .24 * meteorVariation);
+          gl.uniform4f(path, fromX, .024, toX, toY);
+          streak = { x: fromX + (toX - fromX) * phase, y: .024 + (toY - .024) * phase, phase };
+        }
         gl.uniform1f(intro, still ? 1 : Math.min(1, visibleTime / 1.65));
         const age = still ? 1 : Math.min(1, (visibleTime - clickTime) / 1.15);
         const pull = 2.1 * Math.sin(age * 15) * Math.exp(-age * 9) * (1 - age) ** 2;
@@ -226,7 +237,7 @@ export default function BlackHoleBackground({ observer }: { observer: OrbitRef }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (layer.dataset.renderer !== "webgl") layer.dataset.renderer = "webgl";
         observer.current?.(still ? 0 : visibleTime, still ? 0 : elapsed,
-          still ? Infinity : visibleTime - clickTime, pullback);
+          still ? Infinity : visibleTime - clickTime, pullback, streak);
         dirty = false;
       }
       if (!motion.matches) schedule();

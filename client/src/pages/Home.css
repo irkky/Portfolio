@@ -178,7 +178,12 @@
   border-radius: 45%;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+
+.hero-astronaut[data-movable="true"] { cursor: grab; }
+.hero-astronaut[data-dragging="true"] { cursor: grabbing; }
 
 .hero-astronaut canvas {
   position: absolute;

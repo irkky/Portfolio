@@ -1,37 +1,21 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { OrbitListener, OrbitRef } from "./BlackHoleBackground";
 import { createAstronaut } from "@/lib/astronautModel";
+import { AstronautBehavior, flightArea, type FlightArea } from "@/lib/astronautBehavior";
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-
-// Find a rectangle for the entire range of motion, including the raised hand.
-// Measure the rendered words because the hero can wrap differently after font load.
-function placement(hero: HTMLElement, content: HTMLElement) {
-  const bounds = hero.getBoundingClientRect();
-  const { width, height } = bounds;
-  const phone = width < 640;
-  const heightGoal = phone ? clamp(width * .17, 54, 74)
-    : width < 1024 ? clamp(width * .115, 90, 110) : clamp(width * .091, 120, 150);
-  const obstacles = Array.from(content.querySelectorAll(
-    ".hero-title > .blur-text-word, .hero-name, .hero-role, .hero-description, .hero-cta"
-  ), el => el.getBoundingClientRect());
-
-  for (let size = Math.round(heightGoal * 1.2); size >= 64; size -= 6) {
-    const margin = 16 + size / 2;
-    const x = Math.max(margin + (phone ? 6 : 20), width * .14);
-    const right = Math.min(width - margin, x + (phone ? 11 : 52));
-    if (right < x) continue;
-    const ceiling = obstacles.reduce((bottom, rect) => {
-      if (rect.left - bounds.left >= right + margin) return bottom;
-      return Math.min(bottom, rect.top - bounds.top - margin);
-    }, height - margin);
-    if (ceiling < margin) continue;
-    // Leave travel on both sides of the resting point, even on short screens.
-    const travel = Math.min(phone ? 6 : 20, (ceiling - margin) / 2);
-    const y = clamp(height * (phone ? .105 : .19), margin + travel, ceiling - travel);
-    return { size, x, y, margin, right, ceiling, phone };
-  }
-  return null;
+interface Press {
+  id: number;
+  touch: boolean;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  lastX: number;
+  lastY: number;
+  lastTime: number;
+  vx: number;
+  vy: number;
+  dragging: boolean;
 }
 
 export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) {
@@ -47,53 +31,51 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const events = new AbortController();
     const options = { signal: events.signal, passive: true };
-    let area: ReturnType<typeof placement> = null;
+    const pilot = new AstronautBehavior();
+    let area: FlightArea | null = null;
     let model: ReturnType<typeof createAstronaut> | undefined;
-    let time = 0;
-    let start = -Infinity;
-    let waveAt = -Infinity;
+    let press: Press | null = null;
+    let suppressClick = false;
     let waveTimer = 0;
-    let lookX = 0, lookY = 0;
     let pointerX = Infinity, pointerY = Infinity;
     let hovering = false;
+    let focused = false;
     let lost = false;
 
-    const render: OrbitListener = (now, orbit, pulseAge, pullback) => {
+    const render: OrbitListener = (now, orbit, pulseAge, pullback, meteor) => {
       if (!model || !area || lost) return;
-      const { x, y, size, margin, right, ceiling, phone } = area;
-      const still = motion.matches;
-      if (now < time) {
-        start = -Infinity;
-        waveAt = -Infinity;
-      }
-      const dt = clamp(now - time, 0, .1);
-      time = now;
-      if (start === -Infinity) start = now;
-      const intro = still ? 1 : clamp((now - start - .45) / .9, 0, 1);
-      const phase = Math.min(1, pulseAge / 1.5);
-      const pull = phase === 1 ? 0 : Math.sin(phase * Math.PI) * Math.exp(-phase * 1.3) * 1.8;
-      const wave = clamp((time - waveAt) / 1.8, 0, 1);
-      const dx = pointerX - x, dy = pointerY - y;
-      const distance = Math.hypot(dx, dy);
-      const proximity = Math.max(0, 1 - distance / (size * 1.6));
-      const facing = hovering || wave < 1 || button.matches(":focus-visible");
-      const ease = 1 - Math.exp(-dt * 5);
-      lookX += ((facing ? -1 : clamp(dx / size, -1, 1) * proximity) - lookX) * ease;
-      lookY += ((facing ? -.7 : clamp(dy / size, -1, 1) * proximity) - lookY) * ease;
-      const move = still ? 0 : phone ? .28 : 1;
-      const driftX = 17 * Math.sin(time * .43) + pull * 37 - 10 * lookX - 25 * (1 - intro);
-      const driftY = 13 * Math.sin(time * .67) + pull * 17 - 7 * lookY + 30 * pullback;
-      const left = clamp(x + move * driftX, margin, right);
-      const top = clamp(y + move * driftY, margin, ceiling);
-      button.style.transform = `translate3d(${left}px, ${top}px, 0) translate(-50%, -50%)`;
+      const intro = pilot.step(area, now, pulseAge, pullback, meteor, pointerX, pointerY, hovering || focused, motion.matches);
+      button.style.transform = `translate3d(${pilot.x}px, ${pilot.y}px, 0) translate(-50%, -50%)`;
       button.style.opacity = String(intro);
       button.style.visibility = intro > 0 ? "visible" : "hidden";
-      model.draw(time, orbit, still ? 0 : lookX, still ? 0 : lookY, wave, pull, pullback);
+      if (motion.matches && waveTimer) pilot.pose.lift = 1;
+      model.draw(now, orbit, pullback, pilot.pose);
     };
 
-    function resize() {
-      if (lost || !button || !canvas || !hero || !content) return;
-      area = placement(hero, content);
+    const endPress = (event?: PointerEvent) => {
+      if (!press || (event && event.pointerId !== press.id)) return;
+      const { id, dragging, lastTime, vx, vy } = press;
+      press = null;
+      delete button.dataset.dragging;
+      if (dragging) {
+        const coast = event?.type === "pointerup" && event.timeStamp - lastTime < 100;
+        pilot.release(coast ? vx : 0, coast ? vy : 0);
+        suppressClick = true;
+      }
+      if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+    };
+
+    const resize = () => {
+      if (lost) return;
+      endPress();
+      const bounds = hero.getBoundingClientRect();
+      const obstacles = Array.from(content.querySelectorAll(
+        ".hero-title > .blur-text-word, .hero-name, .hero-role, .hero-description, .hero-cta"
+      ), el => {
+        const rect = el.getBoundingClientRect();
+        return { left: rect.left - bounds.left, top: rect.top - bounds.top };
+      });
+      area = flightArea(bounds.width, bounds.height, obstacles);
       if (!area) {
         button.style.visibility = "hidden";
         return;
@@ -110,36 +92,90 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
       }
       button.style.width = `${Math.max(44, area.size * .7)}px`;
       button.style.height = `${area.size}px`;
+      button.dataset.movable = String(!motion.matches && area.right - area.margin >= 10);
       model.resize(area.size);
-      if (motion.matches) render(0, 0, Infinity, 0);
-    }
+      if (motion.matches) render(0, 0, Infinity, 0, null);
+    };
 
-    button.addEventListener("pointerenter", () => { hovering = true; }, options);
+    button.addEventListener("pointerenter", event => { hovering = event.pointerType === "mouse"; }, options);
     button.addEventListener("pointerleave", () => { hovering = false; }, options);
-    button.addEventListener("click", () => {
-      clearTimeout(waveTimer);
-      waveAt = time;
-      if (motion.matches) {
-        // A still greeting acknowledges keyboard and touch without animation.
-        waveAt = time - .9;
-        render(0, 0, Infinity, 0);
-        waveTimer = window.setTimeout(() => {
-          waveAt = -Infinity;
-          if (motion.matches) render(0, 0, Infinity, 0);
-        }, 1800);
-      }
+    button.addEventListener("focus", () => { focused = button.matches(":focus-visible"); }, options);
+    button.addEventListener("blur", () => { focused = false; }, options);
+    hero.addEventListener("pointerdown", () => { suppressClick = false; }, { ...options, capture: true });
+    button.addEventListener("pointerdown", event => {
+      if (press || !event.isPrimary || event.button !== 0 || !area || button.dataset.movable !== "true") return;
+      const { pointerId: id, clientX: x, clientY: y } = event;
+      button.setPointerCapture(id);
+      press = {
+        id, touch: event.pointerType === "touch", startX: x, startY: y, originX: pilot.x, originY: pilot.y,
+        lastX: x, lastY: y, lastTime: event.timeStamp, vx: 0, vy: 0, dragging: false,
+      };
     }, options);
+    button.addEventListener("pointermove", event => {
+      if (!press || press.id !== event.pointerId || !area) return;
+      const dx = event.clientX - press.startX, dy = event.clientY - press.startY;
+      if (!press.dragging) {
+        if (press.touch ? Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) : Math.hypot(dx, dy) < 6) return;
+        press.dragging = true;
+        button.dataset.dragging = "true";
+      }
+      const seconds = Math.max(.008, (event.timeStamp - press.lastTime) / 1000);
+      press.vx = (event.clientX - press.lastX) / seconds;
+      press.vy = press.touch ? 0 : (event.clientY - press.lastY) / seconds;
+      press.lastX = event.clientX;
+      press.lastY = event.clientY;
+      press.lastTime = event.timeStamp;
+      pilot.drag(area, press.originX + dx, press.originY + (press.touch ? 0 : dy));
+    }, options);
+    button.addEventListener("pointerup", endPress, options);
+    button.addEventListener("pointercancel", endPress, options);
+    button.addEventListener("lostpointercapture", endPress, options);
+    // Only suppress the compatibility click from the drag, never a keyboard wave.
+    hero.addEventListener("click", event => {
+      if (!event.detail || !suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, { capture: true, signal: events.signal });
+    button.addEventListener("click", () => {
+      if (!motion.matches) return pilot.greet();
+      clearTimeout(waveTimer);
+      waveTimer = window.setTimeout(() => {
+        waveTimer = 0;
+        if (motion.matches) render(0, 0, Infinity, 0, null);
+      }, 1800);
+      render(0, 0, Infinity, 0, null);
+    }, options);
+    button.addEventListener("keydown", event => {
+      if (!area || motion.matches || press || event.altKey || event.ctrlKey || event.metaKey) return;
+      const dx = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+      const dy = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+      if (!dx && !dy) return;
+      event.preventDefault();
+      const step = area.phone ? 10 : 24;
+      pilot.drag(area, pilot.x + dx * step, pilot.y + dy * step);
+      pilot.release(dx * step * 3, dy * step * 3);
+    }, { signal: events.signal });
     hero.addEventListener("pointermove", event => {
-      if (motion.matches || event.pointerType !== "mouse") return;
+      if (motion.matches || event.pointerType !== "mouse" || press) return;
       const box = hero.getBoundingClientRect();
       pointerX = event.clientX - box.left;
       pointerY = event.clientY - box.top;
     }, options);
-    hero.addEventListener("pointerleave", () => {
+    const leave = () => {
       pointerX = pointerY = Infinity;
-    }, options);
+      hovering = false;
+    };
+    hero.addEventListener("pointerleave", leave, options);
+    const cancel = () => {
+      endPress();
+      leave();
+    };
+    window.addEventListener("blur", cancel, options);
+    document.addEventListener("visibilitychange", cancel, options);
     canvas.addEventListener("webglcontextlost", event => {
       event.preventDefault();
+      cancel();
       lost = true;
       button.style.visibility = "hidden";
     }, { signal: events.signal });
@@ -147,19 +183,27 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(hero);
     sizeObserver.observe(content);
-    motion.addEventListener("change", resize, options);
+    document.fonts.addEventListener("loadingdone", resize, options);
+    motion.addEventListener("change", () => {
+      clearTimeout(waveTimer);
+      waveTimer = 0;
+      cancel();
+      resize();
+    }, options);
     observer.current = render;
     return () => {
       observer.current = null;
       sizeObserver.disconnect();
       clearTimeout(waveTimer);
       events.abort();
+      endPress();
       model?.dispose();
     };
   }, [observer, version]);
 
   return (
-    <button ref={ref} className="hero-astronaut" type="button" aria-label="Wave to the astronaut">
+    <button ref={ref} className="hero-astronaut" type="button" aria-label="Wave to the astronaut"
+      aria-description="Click or tap to wave. Drag or use the arrow keys to move the astronaut when motion is enabled.">
       <canvas aria-hidden="true" />
     </button>
   );

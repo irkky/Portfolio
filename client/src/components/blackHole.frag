@@ -15,6 +15,7 @@ uniform float u_time;
 uniform float u_skyTime;
 uniform float u_pixelRatio;
 uniform vec3 u_meteor; // progress, path variation, lower edge of clear sky
+uniform vec4 u_meteorPath;
 uniform float u_intro;
 uniform float u_pull;
 uniform float u_pulse;
@@ -75,10 +76,9 @@ vec3 dust(vec2 sky) {
 
 vec3 shootingStar(vec2 uv) {
   float t = u_meteor.x;
-  if (t <= 0.0 || uv.x < 0.68 || uv.y > 0.21) return vec3(0.0);
-  float variation = u_meteor.y;
-  vec2 start = vec2(0.94 - 0.055 * variation, 0.024);
-  vec2 end = vec2(0.73 + 0.05 * variation, u_meteor.z * (0.76 + 0.24 * variation));
+  if (t <= 0.0 || u_camera.x >= 1.0 || uv.x < 0.68 || uv.y > 0.21) return vec3(0.0);
+  vec2 start = u_meteorPath.xy;
+  vec2 end = u_meteorPath.zw;
   // Work in CSS pixels to keep the head circular and the trail hairline at any DPR.
   vec2 travel = (end - start) * u_resolution / u_pixelRatio;
   vec2 offset = (uv - mix(start, end, t)) * u_resolution / u_pixelRatio;

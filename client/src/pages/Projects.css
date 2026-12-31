@@ -1,3 +1,33 @@
+.project-views {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: -.5rem auto 1.5rem;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+}
+.project-views button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 clamp(.75rem, 2vw, 1.25rem);
+  min-height: 44px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--text-body);
+  border-radius: inherit;
+  transition: background-color .25s, color .25s;
+}
+.project-views button:hover { background: var(--surface-hover); }
+.project-views button[aria-pressed="true"] { color: var(--text-inverse); background: var(--foreground); }
+.project-views button[aria-pressed="true"] svg { color: var(--primary); }
+@media (prefers-reduced-motion: no-preference) {
+  #project-grid, .project-constellation { animation: project-view-in .4s ease-out; }
+}
+@keyframes project-view-in { from { opacity: 0; } }
+
 .project-card-stage {
   perspective: 1100px;
 }

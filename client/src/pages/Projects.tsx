@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import ProjectArtwork from "@/components/ProjectArtwork";
 import { projects, type Project } from "@/data/projects";
 import { createPortal } from "react-dom";
-import { ExternalLink, Github, X, ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
+import { ExternalLink, Github, X, ArrowUpRight, ChevronDown, ChevronUp, LayoutGrid, Orbit } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import AnimatedSection from "@/components/AnimatedSection";
 import BlurText from "@/components/BlurText";
@@ -20,6 +20,11 @@ const filters = [
 ];
 
 const INITIAL_PROJECT_COUNT = 6;
+const ProjectConstellation = lazy(() => import("@/components/ProjectConstellation"));
+const views = [
+  { label: "Grid", icon: LayoutGrid },
+  { label: "Constellation", icon: Orbit },
+] as const;
 const visibleCard = { opacity: 1, y: 0 };
 
 export default function Projects() {
@@ -27,6 +32,8 @@ export default function Projects() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [view, setView] = useState<"Grid" | "Constellation">("Grid");
+  const [starId, setStarId] = useState<number | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -97,15 +104,22 @@ export default function Projects() {
     }
   };
 
-  const filteredProjects = projects.filter((project) => {
+  const filteredProjects = useMemo(() => projects.filter((project) => {
     const matchesFilter = activeFilter === "all" || project.category === activeFilter;
     const matchesSearch = [project.title, project.description, (project.technologies || []).join(" ")]
       .join(" ")
       .toLowerCase()
       .includes(search.toLowerCase());
     return matchesFilter && matchesSearch;
-  }).sort((a, b) => Number(Boolean(b.slug)) - Number(Boolean(a.slug)));
+  }).sort((a, b) => Number(Boolean(b.slug)) - Number(Boolean(a.slug))), [activeFilter, search]);
   const visibleProjects = expanded ? filteredProjects : filteredProjects.slice(0, INITIAL_PROJECT_COUNT);
+  const grid = view === "Grid";
+
+  useEffect(() => {
+    if (starId !== null && !filteredProjects.some(project => project.id === starId)) {
+      setStarId(filteredProjects[0]?.id ?? null);
+    }
+  }, [starId, filteredProjects]);
 
   return (
     <div className="section-shell bg-background">
@@ -180,8 +194,27 @@ export default function Projects() {
           </div>
         </AnimatedSection>
 
-        {/* Projects Grid */}
-        <div id="project-grid" className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="project-views" role="group" aria-label="Project view">
+          {views.map(({ label, icon: Icon }) => (
+            <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}>
+              <Icon size={16} aria-hidden />{label}
+            </button>
+          ))}
+        </div>
+
+        {!grid && filteredProjects.length > 0 && (
+          <Suspense fallback={<div className="case-panel text-center" role="status">Loading constellation…</div>}>
+            <ProjectConstellation
+              matches={filteredProjects}
+              selectedId={starId}
+              onSelect={setStarId}
+              onOpen={setSelectedProject}
+              paused={!!selectedProject}
+            />
+          </Suspense>
+        )}
+
+        {grid && <div id="project-grid" className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {visibleProjects.map((project, index) => (
             <div
               key={project.id}
@@ -264,9 +297,9 @@ export default function Projects() {
               </motion.article>
             </div>
           ))}
-        </div>
+        </div>}
 
-        {filteredProjects.length > INITIAL_PROJECT_COUNT && (
+        {grid && filteredProjects.length > INITIAL_PROJECT_COUNT && (
           <div className="mt-8 flex justify-center">
             <button
               ref={toggleRef}
