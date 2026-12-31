@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useContext, useEffect, useReducer, useRef } from "react";
+import { AssistantContext } from "./assistant/AssistantInteraction";
 import type { OrbitListener, OrbitRef } from "./BlackHoleBackground";
 import { createAstronaut } from "@/lib/astronautModel";
-import { AstronautBehavior, flightArea, type FlightArea } from "@/lib/astronautBehavior";
+import { AstronautBehavior, flightArea, type AssistantGesture, type FlightArea } from "@/lib/astronautBehavior";
 
 interface Press {
   id: number;
@@ -20,6 +21,7 @@ interface Press {
 
 export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const assistant = useContext(AssistantContext);
   const [version, restore] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -41,10 +43,45 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     let hovering = false;
     let focused = false;
     let lost = false;
+    let cue: (AssistantGesture & { startedAt: number; overlay: HTMLElement; left: number; top: number }) | undefined;
+    const stopCue = () => {
+      cue?.overlay.style.removeProperty("--ai-spot");
+      cue = undefined;
+    };
+    if (assistant) assistant.acknowledge = ({ startedAt, panel, header, overlay }) => {
+      if (!model || !area || lost || press || motion.matches || !pilot.canAcknowledge() ||
+          button.style.opacity !== "1" || button.style.visibility !== "visible") return;
+      const rect = canvas.getBoundingClientRect();
+      // Allow for the panel's entrance transform and a little orbital drift.
+      if (rect.top < 64 || rect.left < 0 || rect.bottom > innerHeight || rect.right > innerWidth ||
+          (rect.right + 20 > panel.left && rect.bottom + 20 > panel.top)) return;
+      const { left, top } = hero.getBoundingClientRect();
+      const dx = header.left + 36 - (left + pilot.x);
+      const dy = header.top + header.height / 2 - (top + pilot.y);
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      cue = {
+        age: 0, startedAt, overlay, left, top,
+        lookX: .78 * dx / distance, lookY: Math.max(-.85, Math.min(.45, 2 * dy / distance - .35)),
+      };
+      return stopCue;
+    };
+    window.addEventListener("scroll", stopCue, options);
+    window.addEventListener("resize", stopCue, options);
 
     const render: OrbitListener = (now, orbit, pulseAge, pullback, meteor) => {
       if (!model || !area || lost) return;
-      const intro = pilot.step(area, now, pulseAge, pullback, meteor, pointerX, pointerY, hovering || focused, motion.matches);
+      if (cue) {
+        cue.age = (performance.now() - cue.startedAt) / 1000;
+        if (!assistant?.open || cue.age >= 2.2 || pulseAge < 1.8 || press || !pilot.canAcknowledge()) stopCue();
+      }
+      const intro = pilot.step(area, now, pulseAge, pullback, meteor, pointerX, pointerY,
+        hovering || focused, motion.matches, assistant?.open, cue);
+      if (cue) {
+        const strength = Math.min(1, cue.age / .25, (2.2 - cue.age) / .48);
+        const center = `${cue.left + pilot.x}px ${cue.top + pilot.y}px`;
+        cue.overlay.style.setProperty("--ai-spot",
+          `radial-gradient(circle ${area.size * .76}px at ${center}, rgba(0,0,0,${1 - .87 * strength}) 48%, black 100%)`);
+      }
       button.style.transform = `translate3d(${pilot.x}px, ${pilot.y}px, 0) translate(-50%, -50%)`;
       button.style.opacity = String(intro);
       button.style.visibility = intro > 0 ? "visible" : "hidden";
@@ -77,6 +114,7 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
       });
       area = flightArea(bounds.width, bounds.height, obstacles);
       if (!area) {
+        stopCue();
         button.style.visibility = "hidden";
         return;
       }
@@ -168,6 +206,7 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     };
     hero.addEventListener("pointerleave", leave, options);
     const cancel = () => {
+      stopCue();
       endPress();
       leave();
     };
@@ -192,6 +231,8 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
     }, options);
     observer.current = render;
     return () => {
+      if (assistant) delete assistant.acknowledge;
+      stopCue();
       observer.current = null;
       sizeObserver.disconnect();
       clearTimeout(waveTimer);
@@ -199,7 +240,7 @@ export default function FloatingAstronaut({ observer }: { observer: OrbitRef }) 
       endPress();
       model?.dispose();
     };
-  }, [observer, version]);
+  }, [assistant, observer, version]);
 
   return (
     <button ref={ref} className="hero-astronaut" type="button" aria-label="Wave to the astronaut"

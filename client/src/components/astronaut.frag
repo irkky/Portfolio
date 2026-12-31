@@ -6,6 +6,8 @@ uniform vec3 uLight;
 uniform vec3 uHot;
 uniform float uOrbit;
 uniform float uFlash;
+uniform float uSignal;
+uniform vec3 uCherry;
 uniform vec2 uGlint;
 
 // A small curved reflection of the two lensed arcs and the bright disk.
@@ -23,6 +25,8 @@ vec3 visor(vec3 n) {
   color += (gold + .22 * uHot) * image * flicker * (1.08 + uFlash);
   vec2 glint = n.xy - mix(vec2(.71, .49), vec2(.21, .23), uGlint.x);
   color += uHot * uGlint.y * .78 * exp(-dot(glint, glint) * 95.0);
+  vec2 cuff = n.xy - vec2(.22, -.48);
+  color += uCherry * .64 * uSignal * exp(-dot(cuff, cuff) * 26.0);
   color += vec3(.79, .85, 1.0) * pow(max(0.0, dot(n, normalize(vec3(-.46,.65,.65)))), 32.0);
   return color + uLight * .52 * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
 }
@@ -30,7 +34,7 @@ vec3 visor(vec3 n) {
 void main() {
   vec3 n = normalize(vNormal);
   vec3 color;
-  if (vFinish.a > 1.5) {
+  if (vFinish.a > 1.5 && vFinish.a < 2.5) {
     color = visor(n);
   } else {
     vec3 disk = normalize(vec3(.96, -.46, .12));
@@ -45,6 +49,12 @@ void main() {
     color += vec3(.13,.18,.25) * edge * cool;
     if (vFinish.a > .5) {
       color += uHot * pow(max(dot(n, normalize(disk + vec3(0,0,1))), 0.0), 22.0) * .56;
+    }
+    if (vFinish.a > 2.5) {
+      vec3 display = uCherry * 1.25 + vec3(.26, .34, .31) * pow(uSignal, 4.0);
+      color = mix(color, display, smoothstep(.0, .45, uSignal));
+    } else if (vFinish.a < -.5) {
+      color += uCherry * uSignal * .42 * max(0.0, dot(n, vec3(-.65, -.72, .23)));
     }
   }
   gl_FragColor = vec4(color, 1.0);

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { CHAT_MAX_HISTORY, CHAT_MAX_QUESTION, readEventData, type ChatEvent, type ChatSource } from "@/lib/chatProtocol";
 import AssistantMarkdown from "./AssistantMarkdown";
 import { glowMove, glowReset, magnetMove, magnetReset } from "./assistantEffects";
+import { useAssistantCue } from "./AssistantInteraction";
 import "./PortfolioAssistant.css";
 
 const CrystalizedBall = lazy(() => import("./CrystalizedBall"));
@@ -68,6 +69,9 @@ function OrbMark({
 
 export default function PortfolioAssistant() {
   const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const signaling = useAssistantCue(open, panel, overlay);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [copied, setCopied] = useState<string>();
@@ -240,6 +244,7 @@ export default function PortfolioAssistant() {
         </DialogTrigger>
       </div>
       <DialogContent
+        ref={setPanel} overlayRef={overlay}
         unstyled className="ai-panel" overlayClassName="ai-overlay" closeClassName="ai-dialog-close"
         style={viewport ? { "--ai-vv-height": `${viewport.height}px`, "--ai-vv-top": `${viewport.top}px` } as CSSProperties : undefined}
         onOpenAutoFocus={event => {
@@ -250,7 +255,7 @@ export default function PortfolioAssistant() {
         onPointerMove={glowMove} onPointerLeave={glowReset} onPointerCancel={glowReset}
       >
         <header className="ai-header">
-          {busy ? <div className="ai-header-orb"><OrbMark state={orbState} active={open} /></div> :
+          {busy || signaling ? <div className="ai-header-orb" data-signaling={signaling || undefined}><OrbMark state={orbState} active={open} /></div> :
             <div className="ai-header-mark"><AssistantMark size={19} /></div>}
           <div className="ai-header-name">
             <DialogTitle ref={titleRef} tabIndex={-1}>RISHABH<span>.</span>AI</DialogTitle>

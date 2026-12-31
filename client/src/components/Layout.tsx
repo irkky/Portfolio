@@ -4,6 +4,7 @@ import ScrollNavigation from "./ScrollNavigation";
 import { PortfolioGlowCursor } from "./GlowCursor";
 import { bengaluruYear } from "./BengaluruClock";
 import PortfolioAssistant from "./assistant/PortfolioAssistant";
+import { AssistantContext, type AssistantInteraction } from "./assistant/AssistantInteraction";
 import { useLocation } from "wouter";
 import { useLayoutEffect, useRef, useState } from "react";
 import { portfolioSections } from "@/lib/portfolioSections";
@@ -16,6 +17,7 @@ export default function Layout({ children }: LayoutProps) {
   const [pathname] = useLocation();
   const [year, setYear] = useState(() => bengaluruYear(new Date()));
   const contentRef = useRef<HTMLElement>(null);
+  const assistant = useRef<AssistantInteraction>({ open: false });
 
   useLayoutEffect(() => {
     const cleanPath = pathname.replace(/\/$/, "");
@@ -50,15 +52,17 @@ export default function Layout({ children }: LayoutProps) {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <PortfolioGlowCursor />
-      <Navigation onYearChange={setYear} />
-      <main id="portfolio-main" ref={contentRef} className="pt-16" tabIndex={-1}>
-        {children}
-      </main>
-      <ScrollNavigation key={pathname} contentRef={contentRef} />
-      <Footer year={year} />
-      <PortfolioAssistant />
-    </div>
+    <AssistantContext.Provider value={assistant.current}>
+      <div className="min-h-screen bg-background text-foreground">
+        <PortfolioGlowCursor />
+        <Navigation onYearChange={setYear} />
+        <main id="portfolio-main" ref={contentRef} className="pt-16" tabIndex={-1}>
+          {children}
+        </main>
+        <ScrollNavigation key={pathname} contentRef={contentRef} />
+        <Footer year={year} />
+        <PortfolioAssistant />
+      </div>
+    </AssistantContext.Provider>
   );
 }

@@ -36,12 +36,12 @@ class SuitPart {
 
   constructor(private compact: boolean) {}
 
-  add([x,y,z]: XYZ, [rx,ry,rz]: XYZ, color: Color, round = 1, folds = 0) {
+  add([x,y,z]: XYZ, [rx,ry,rz]: XYZ, color: Color, round = 1, folds = 0,
+    material = color === glass ? 2 : color === metal || color === gasket ? 1 : 0) {
     const detail = color === glass || rx > 0.17;
     const sides = (detail ? 32 : 16) * (this.compact ? 0.75 : 1);
     const rows = folds ? (this.compact ? 20 : 32) : sides / 2;
     const start = this.positions.length / 3;
-    const material = color === glass ? 2 : color === metal || color === gasket ? 1 : 0;
     for (let j = 0; j <= rows; j++) {
       const lat = Math.PI * (j / rows - 0.5);
       const height = signedPow(Math.sin(lat), round);
@@ -97,6 +97,8 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
     uHot: { value: new Color(rendererColor("--hero-highlight", "#ffe7c2")) },
     uOrbit: { value: 0 },
     uFlash: { value: 0 },
+    uSignal: { value: 0 },
+    uCherry: { value: red },
     uGlint: { value: new Float32Array(2) },
   };
   const program = new Program(gl, { vertex, fragment, uniforms });
@@ -168,15 +170,15 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
       if (side < 0) {
         // Cuff display on the outside of the left forearm.
         part.add([-.092, -.192, .018], [.032, .061, .071], gasket, .35);
-        part.add([-.123, -.192, .018], [.006, .038, .045], uniforms.uHot.value, .35);
+        part.add([-.123, -.192, .018], [.006, .045, .052], uniforms.uHot.value, .35, 0, 3);
       }
     });
     const hand = joint(elbow, [0, -.298, 0], part => {
-      part.add([0, -.061, 0], [.08, .085, .058], shell, .78);
+      part.add([0, -.061, 0], [.08, .085, .058], shell, .78, 0, -1);
       for (let i = 0; i < 4; i++) {
-        part.add([.035 * (i - 1.5), -.137, .017], [.02, i === 1 || i === 2 ? .068 : .054, .029], suit, .72);
+        part.add([.035 * (i - 1.5), -.137, .017], [.02, i === 1 || i === 2 ? .068 : .054, .029], suit, .72, 0, -1);
       }
-      part.add([side * .075, -.076, .034], [.032, .057, .04], shell, .85);
+      part.add([side * .075, -.076, .034], [.032, .057, .04], shell, .85, 0, -1);
     });
     const thigh = joint(body, [side * .142, -.151, 0], part => {
       part.add([0, -.168, 0], [.142, .265, .15], suit, .76, 13);
@@ -209,6 +211,7 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
       const { lookX, lookY, attention, wrist, adjust, brace, lift, tilt, trail } = pose;
       uniforms.uOrbit.value = orbit;
       uniforms.uFlash.value = pose.flash;
+      uniforms.uSignal.value = pose.signal;
       uniforms.uGlint.value[0] = pose.glintX;
       uniforms.uGlint.value[1] = pose.glint;
       // Recede in 3D while preserving the canvas resolution and button hit area.
@@ -229,6 +232,23 @@ export function createAstronaut(canvas: HTMLCanvasElement, compact: boolean) {
         elbow.rotation.set(-.63 + .48 * greeting - .87 * check + .22 * brace,
           -.46 * check, side * (.18 + 1.21 * greeting + .18 * greeting * pose.wave) + .86 * check);
         hand.rotation.set(-.12 + .2 * check, 0, side * (.08 + .52 * greeting * pose.wave));
+        if (pose.reach > .001) {
+          // Paired joint targets in shoulder space. At full contact the opposite
+          // fingertips meet the cuff at (-.195, .211, .403) in body space.
+          const reach = (joint: Transform, x: number, y: number, z: number) => {
+            const r = joint.rotation;
+            r.set(r.x + (x - r.x) * pose.reach, r.y + (y - r.y) * pose.reach, r.z + (z - r.z) * pose.reach);
+          };
+          if (side < 0) {
+            reach(arm, -.594, .745, -.463);
+            reach(elbow, -1.009, .881, -.344);
+            reach(hand, -.25, 0, 0);
+          } else {
+            reach(arm, -1.78 + .215 * pose.tap, -.117, -.016);
+            reach(elbow, .302, .036, -1.081);
+            reach(hand, .44 + .185 * pose.tap, 0, -.207);
+          }
+        }
         thigh.rotation.set((side < 0 ? -1.01 : -.38) + .14 * swing + side * .21 * adjust,
           0, side * (.33 + .11 * trail) - .15 * brace - .19 * tilt);
         knee.rotation.x = (side < 0 ? 1.46 : .78) + .13 * Math.cos(.69 * t + side) - .2 * brace + .12 * trail;

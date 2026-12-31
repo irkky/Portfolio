@@ -58,11 +58,19 @@ export type AstronautPose = {
   lookX: number; lookY: number; attention: number; lift: number; wave: number;
   wrist: number; adjust: number; brace: number; tilt: number; trail: number;
   flash: number; glint: number; glintX: number;
+  reach: number; tap: number; signal: number;
 };
+
+export interface AssistantGesture {
+  age: number;
+  lookX: number;
+  lookY: number;
+}
 
 const restPose = (): AstronautPose => ({
   lookX: 0, lookY: 0, attention: 0, lift: 0, wave: 0, wrist: 0,
   adjust: 0, brace: 0, tilt: 0, trail: 0, flash: 0, glint: 0, glintX: 0,
+  reach: 0, tap: 0, signal: 0,
 });
 
 const delays = { scan: [12, 10], adjust: [18, 12], wrist: [25, 20] };
@@ -70,7 +78,7 @@ type Gesture = keyof typeof delays;
 const gestures = Object.keys(delays) as Gesture[];
 const durations = { scan: 2.8, adjust: 2.6, wrist: 2.8 };
 
-// All times are in visible seconds from the existing hero clock.
+// Hero time pauses offscreen. Chat age follows the dialog's wall clock.
 export class AstronautBehavior {
   readonly pose = restPose();
   x = 0;
@@ -92,6 +100,11 @@ export class AstronautBehavior {
   private releaseX = 0;
   private releaseY = 0;
   private wasStill = false;
+  private gravity = false;
+
+  canAcknowledge() {
+    return !this.target && this.time - this.released >= 2.6 && !this.gravity && !this.wasStill;
+  }
 
   private schedule(kind: Gesture) {
     const [min, range] = delays[kind];
@@ -119,7 +132,8 @@ export class AstronautBehavior {
   }
 
   step(area: FlightArea, now: number, pulseAge: number, pullback: number, meteor: Meteor | null,
-    pointerX: number, pointerY: number, facing: boolean, still: boolean) {
+    pointerX: number, pointerY: number, facing: boolean, still: boolean,
+    assistantOpen = false, cue?: AssistantGesture) {
     const { size, phone, margin, right, bottom } = area;
     const pose = this.pose;
     const dt = clamp(now - this.time, 0, .1);
@@ -144,9 +158,11 @@ export class AstronautBehavior {
     const returning = now - this.released < 2.6;
     const waveAge = now - this.waveAt;
     const gravity = pulseAge < 1.8 && !this.target && now - pulseAge > this.released;
-    if (gravity) this.waveAt = -Infinity;
-    const waving = waveAge < 2 && !gravity;
-    const busy = this.target || gravity || waving || returning;
+    this.gravity = gravity;
+    if (gravity || assistantOpen) this.waveAt = -Infinity;
+    const waving = waveAge < 2 && !gravity && !assistantOpen;
+    const busy = this.target || gravity || waving || returning || assistantOpen;
+    const chat = assistantOpen && this.canAcknowledge() ? cue : undefined;
     const attentive = facing || near > .01;
     if (meteor && !busy && !attentive) {
       this.meteorAt = now;
@@ -181,11 +197,20 @@ export class AstronautBehavior {
     pose.adjust = blend(pose.adjust, this.idle === "adjust" ? gesture * Math.sin(2.4 * age) : 0);
     pose.attention = blend(pose.attention, waving || (!busy && facing) ? 1 : 0);
     pose.glint = blend(pose.glint, watching && meteor ? envelope(meteor.phase, 1, .22) : 0);
+    // Keep contact and the light in sync with the header pulse even at low frame rates.
+    pose.reach = chat ? smooth((chat.age - .4) / .46) * smooth((2.18 - chat.age) / .68) : blend(pose.reach, 0);
+    pose.tap = chat ? envelope(chat.age - .72, .43, .19) : blend(pose.tap, 0);
+    pose.signal = chat ? envelope(chat.age - .6, .65, .325) : 0;
 
     let lookX = 0, lookY = 0;
     if (gravity) {
       lookX = .55;
       lookY = .68;
+    } else if (chat) {
+      const turn = envelope(chat.age - .2, 1.9, .35);
+      const nod = envelope(chat.age - 1.06, .42, .2);
+      lookX = chat.lookX * turn;
+      lookY = clamp(chat.lookY * turn + .67 * nod, -1, 1);
     } else if (waving || (!busy && facing)) {
       lookX = -1;
       lookY = -.55;

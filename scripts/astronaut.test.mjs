@@ -5,12 +5,55 @@ import { AstronautBehavior, flightArea } from "../client/src/lib/astronautBehavi
 
 const area = flightArea(1280, 736, [{ left: 90, top: 300 }]);
 function advance(pilot, frames, options = {}) {
-  const { meteor = null, facing = false, pulse = -Infinity } = options;
+  const { meteor = null, facing = false, pulse = -Infinity, open = false, openedAt } = options;
   for (let frame = 0; frame < frames; frame++) {
     const t = pilot.time + 1 / 30;
-    pilot.step(area, t, t - pulse, 0, meteor, Infinity, Infinity, facing, false);
+    const cue = openedAt == null ? undefined : { age: t - openedAt, lookX: .75, lookY: -.55 };
+    pilot.step(area, t, t - pulse, 0, meteor, Infinity, Infinity, facing, false, open, cue);
   }
 }
+
+test("chat turns the helmet, brings the hands together, pulses once and nods before resting", () => {
+  const pilot = new AstronautBehavior();
+  advance(pilot, 60);
+  pilot.greet();
+  const chat = { open: true, openedAt: pilot.time, facing: true, meteor: { x: .88, y: .1, phase: .5 } };
+  advance(pilot, 18, chat);
+  assert.ok(pilot.pose.lookX > .55 && pilot.pose.lookY < -.4);
+  assert.equal(pilot.pose.signal, 0);
+  advance(pilot, 10, chat);
+  assert.ok(pilot.pose.reach === 1 && pilot.pose.tap > .99 && pilot.pose.signal > .99);
+  assert.equal(pilot.pose.glint + pilot.pose.lift, 0);
+  advance(pilot, 12, chat);
+  assert.ok(pilot.pose.lookY > -.15 && pilot.pose.reach === 1);
+  assert.equal(pilot.pose.signal + pilot.pose.tap, 0);
+  advance(pilot, 26, chat);
+  assert.equal(pilot.pose.reach, 0);
+  advance(pilot, 1500, { open: true, facing: true });
+  assert.equal(pilot.pose.wrist + pilot.pose.signal + pilot.pose.adjust + pilot.pose.attention, 0);
+  assert.ok(Math.abs(pilot.pose.lookX) < .01);
+});
+
+test("drag, release and gravity take priority and closing chat cancels the light", () => {
+  const pilot = new AstronautBehavior();
+  advance(pilot, 60);
+  pilot.drag(area, 290, 120);
+  assert.equal(pilot.canAcknowledge(), false);
+  pilot.release();
+  advance(pilot, 30);
+  assert.equal(pilot.canAcknowledge(), false);
+  advance(pilot, 55);
+  assert.equal(pilot.canAcknowledge(), true);
+  const chat = { open: true, openedAt: pilot.time };
+  advance(pilot, 28, chat);
+  assert.ok(pilot.pose.signal > .99);
+  advance(pilot, 1);
+  assert.equal(pilot.pose.signal, 0);
+  assert.ok(pilot.pose.reach > 0 && pilot.pose.reach < 1);
+  advance(pilot, 24, { open: true, pulse: pilot.time });
+  assert.equal(pilot.canAcknowledge(), false);
+  assert.ok(pilot.pose.brace > .1 && pilot.pose.reach < .01);
+});
 
 test("the full canvas clears the title and the central shadow, including at the drag limits", () => {
   for (const [width, height, top] of [[320, 541, 114], [375, 603, 130], [390, 780, 205],

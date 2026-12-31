@@ -448,6 +448,16 @@ try {
     return { time: uniform('u_skyTime'), phase, limit, pullback, fade, pulse: uniform('u_pulse'),
       clearance: document.querySelector('.hero-content').offsetTop - canvas.clientHeight * limit };
   })()`;
+  const signalOrb = 'document.querySelector(".ai-header-orb[data-signaling]")';
+  const spotlight = 'document.querySelector(".ai-overlay")?.style.getPropertyValue("--ai-spot")';
+  const openChat = async () => {
+    await evaluate('document.querySelector(".ai-launcher").click()');
+    await until(() => evaluate('!!document.querySelector(\'.ai-panel[data-state="open"]\')'), "Assistant did not open");
+  };
+  const closeChat = async () => {
+    await mediaKey("Escape", 27);
+    await until(() => evaluate('!document.querySelector(".ai-panel")'), "Assistant did not close");
+  };
   for (const [width, height, deviceScaleFactor] of [[320, 605, 1], [768, 1024, 1], [1280, 800, 1], [1920, 1080, 1], [390, 844, 2]]) {
     // At phone widths a desktop scrollbar would take 15px from the hero.
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: width < 640 });
@@ -471,6 +481,12 @@ try {
         `Shooting star path does not respect the copy at ${width}px`);
       passed++;
       console.log(`PASS Static sky and shooting star clearance at ${width}px`);
+      if (width === 1280) {
+        await openChat();
+        await check(`getComputedStyle(${signalOrb}, "::after").animationName === "none" &&
+          !${spotlight} && ${skyState}.time === 0`, "Reduced motion uses a static chat accent without changing the sky");
+        await closeChat();
+      }
     }
     passed++;
     console.log(`PASS Ember uses native resolution or CSS fallback at ${width}px / ${deviceScaleFactor}x`);
@@ -490,7 +506,7 @@ try {
       const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
       const program = gl.getParameter(gl.CURRENT_PROGRAM);
       const uniform = name => gl.getUniform(program, gl.getUniformLocation(program, name));
-      return { flash: uniform('uFlash'), glint: uniform('uGlint')[1] };
+      return { flash: uniform('uFlash'), glint: uniform('uGlint')[1], signal: uniform('uSignal') };
     })()`;
     await until(() => evaluate(`${suitLight}.glint > .05`), "The visor missed the shooting star");
     await until(() => evaluate(`${skyState}.phase === 0`), "Shooting star did not fade");
@@ -537,6 +553,20 @@ try {
     await mediaKey("Enter", 13);
     await check(`window.suitClicks === 2 && ${astronautFits} && scrollY === 0`, "Keyboard nudges and greetings keep focus in the hero");
     await evaluate(`${astronaut}.blur()`);
+    const settledAt = (await evaluate(skyState)).time + 2.7;
+    await until(() => evaluate(`${skyState}.time >= ${settledAt}`), "Release spring did not finish");
+    await openChat();
+    await until(() => evaluate(`${suitLight}.signal > .05 && !!${signalOrb} && !!${spotlight}`), "Missed the wrist and orb signal");
+    await check(`document.activeElement.matches('.ai-composer textarea') && scrollY === 0 &&
+      document.elementFromPoint(${suitCenter}.x, ${suitCenter}.y).matches('.ai-overlay') &&
+      getComputedStyle(${signalOrb}, "::after").animationName === 'ai-wrist-signal'`,
+      "Wrist tap and orb pulse preserve chat focus and overlay hit testing");
+    await evaluate(`document.querySelector('[aria-label="Minimize assistant"]').click()`);
+    await until(() => evaluate(`!document.querySelector(".ai-panel") && ${suitLight}.signal === 0`), "Minimize did not clear the wrist light");
+    await openChat();
+    await settleLayout();
+    await check(`!${signalOrb} && !${spotlight} && ${suitLight}.signal === 0`, "Rapid reopen skips the acknowledgment");
+    await closeChat();
     await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await until(() => evaluate(`${suitCenter}.x < 130 && ${astronautFits}`), "Phone flight area did not restore");
     const scrollHero = fraction => evaluate(`window.scrollTo({
@@ -865,8 +895,9 @@ try {
     return launcher.top >= document.querySelector(".signature-wordmark").getBoundingClientRect().bottom &&
       (launcher.left >= top.right || launcher.top >= top.bottom);
   })()`, "The mobile assistant clears the signature and Back to Top");
-  await evaluate('document.querySelector(".ai-launcher").click()');
-  await until(() => evaluate('!!document.querySelector(".ai-composer textarea")'), "Assistant did not open");
+  const footerScroll = await evaluate("scrollY");
+  await openChat();
+  await check(`!!${signalOrb} && !${spotlight} && scrollY === ${footerScroll}`, "Mobile chat at the footer signals in place");
   await evaluate('document.querySelector(".ai-composer textarea").focus()');
   await call("Input.insertText", { text: "Hello" });
   await check(`getComputedStyle(document.querySelector(".ai-panel")).backgroundColor === "rgb(32, 30, 33)" &&
